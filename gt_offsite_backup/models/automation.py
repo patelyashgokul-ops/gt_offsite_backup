@@ -156,6 +156,7 @@ class Automation(models.Model):
     def _capacity(self, root, *, preflight=False):
         usage = shutil.disk_usage(root)
         if preflight:
+            self.env.cr.execute("SET LOCAL statement_timeout = '5min'")
             self.env.cr.execute("SELECT pg_database_size(current_database())")
         else:
             self.env.cr.execute("""SELECT coalesce(sum(relpages), 0) * current_setting('block_size')::int
@@ -193,7 +194,9 @@ class Automation(models.Model):
     def _cron_monitor(self):
         admin(self.env)
         now = fields.Datetime.now()
-        configs = self.search([("backup_enabled", "=", True)], order="evaluated_at asc nulls first, id", limit=12)
+        enabled = [("backup_enabled", "=", True)]
+        due = self.search(enabled + [("next_scheduled_at", "<=", now)], order="next_scheduled_at, id", limit=6)
+        configs = due | self.search(enabled, order="evaluated_at asc nulls first, id", limit=12 - len(due))
         sample = {}
         for cfg in configs:
             self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE SKIP LOCKED", (cfg.id,))

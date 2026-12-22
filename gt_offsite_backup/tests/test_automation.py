@@ -106,3 +106,61 @@ class TestAutomation(TransactionCase):
         self.assertTrue(run.retry_exhausted)
         self.assertFalse(run.next_retry_at)
 
+
+    @patch.object(engine, "destination", return_value="synthetic")
+    def test_policy_holds_and_interrupted_deletion(self, root):
+        cfg = self.cfg
+        cfg.write(dict(local_minimum_verified_copies=1, local_retention_days=1))
+        runs = self.env["gt.backup.run"].with_user(cfg.env.user)
+        now = datetime(2026, 12, 20, 2)
+        for days in (8, 2):
+            run = runs.browse(cfg.action_request()["res_id"])
+            run._remote(state="local_verified", local_availability="available", queue_slot=False,
+                        snapshot_started_at=now - timedelta(days=days))
+        domain, keep, eligible, cutoff = cfg._plan("local", now)
+        old = runs.search(eligible)
+        self.assertEqual(len(old), 1)
+        self.assertEqual(keep, run)
+        self.assertEqual(runs.search_count(domain), 2)
+        old._remote(snapshot_started_at=cutoff)
+        self.assertFalse(runs.search(eligible))
+        old._remote(snapshot_started_at=cutoff - timedelta(seconds=1), destination_reference="fixture")
+        for state in ("active", "publication_uncertain", "remote_failed", "queued"):
+            old._remote(remote_verification_status=state)
+            self.assertFalse(runs.search(eligible))
+        old._remote(remote_verification_status="offsite_verified", next_retry_at=now)
+        self.assertFalse(runs.search(eligible))
+        old._remote(next_retry_at=False, database_name="other")
+        self.assertFalse(runs.search(eligible))
+        old._remote(database_name=self.cr.dbname)
+        old._observe("local", "deletion_pending", "Simulated interruption")
+        with patch.object(type(old), "_verify_copy", side_effect=engine.Failure("LOCAL_ARTIFACT_MISSING")):
+            old._reconcile_delete("local")
+        self.assertEqual(old.local_availability, "missing")
+        self.assertTrue(old.local_intent)
+        self.assertEqual(old.state, "local_verified")
+        self.assertFalse(runs.search(eligible))
+
+    @patch.object(engine, "destination", return_value="synthetic")
+    def test_health_age(self, root):
+        cfg = self.cfg
+        now = datetime(2026, 12, 20, 2)
+        runs = self.env["gt.backup.run"].with_user(cfg.env.user)
+        good = runs.browse(cfg.action_request()["res_id"])
+        good._remote(state="local_verified", local_availability="available", queue_slot=False,
+                     snapshot_started_at=now - timedelta(hours=12), finished_at=now)
+        sample = dict(free_bytes=10**12, needed=0)
+        cfg._monitor(now, sample)
+        self.assertEqual(cfg.backup_health_state, "Healthy")
+        self.assertEqual(cfg.age_hours, 12)
+        bad = runs.browse(cfg.action_request()["res_id"])
+        bad._transition("failed", dict(error_code="INTERRUPTED"))
+        cfg._monitor(now, sample)
+        self.assertEqual(cfg.backup_health_state, "Warning")
+        cfg._monitor(now + timedelta(days=2), sample)
+        self.assertEqual(cfg.overdue_hours, 12)
+        self.assertEqual(cfg.backup_health_state, "Critical")
+        good._observe("local", "missing", "Removed outside retention")
+        cfg._monitor(now, sample)
+        self.assertFalse(cfg.protection_snapshot)
+        self.assertNotEqual(cfg.backup_health_state, "Healthy")

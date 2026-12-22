@@ -160,7 +160,7 @@ class Observation(models.Model):
                     and attempt.remote_sha256 == self.archive_sha256
                     and attempt.remote_size_bytes == self.archive_size_bytes)
         ssh.require(ssh.metadata(fs, path) is not None, "REMOTE_MISSING")
-        ssh.verify(fs, path, (self.archive_size_bytes, self.archive_sha256), {})
+        ssh.verify(fs, path, (int(self.archive_size_bytes), self.archive_sha256), {})
         return path
 
     def _reconcile_delete(self, tier):
