@@ -13,7 +13,8 @@
           </group><group string="Integrity and publication">
             <field name="remote_artifact_identifier"/><field name="uploaded_size_bytes"/><field name="uploaded_sha256"/>
             <field name="remote_size_bytes"/><field name="read_bytes"/><field name="remote_sha256"/>
-            <field name="verification_method"/><field name="verified_at"/>
+            <field name="upload_status"/><field name="verification_status"/>
+            <field name="verification_method"/><field name="verified_at"/><field name="cleanup_error"/>
             <field name="publication_status"/><field name="cleanup_status"/><field name="cleanup_date"/>
           </group></group></sheet>
         </form>
@@ -93,6 +94,7 @@
                 <field name="attempt_number"/><field name="started_at"/><field name="finished_at"/>
                 <field name="state" widget="badge"/><field name="duration_seconds"/>
                 <field name="remote_size_bytes"/><field name="remote_sha256" optional="hide"/>
+                <field name="upload_status"/><field name="verification_status"/>
                 <field name="verified_at"/><field name="publication_status"/>
                 <field name="cleanup_status"/><field name="error_summary"/>
               </list>

@@ -77,9 +77,25 @@ class Transfer(models.Model):
     publication_status = fields.Char()
     cleanup_status = fields.Char()
     cleanup_date = fields.Datetime()
+    cleanup_error = fields.Char()
+    upload_status = fields.Char(compute="_outcomes")
+    verification_status = fields.Char(compute="_outcomes")
     failed_stage = fields.Char()
     error_code = fields.Char()
     error_summary = fields.Char()
+
+    @api.depends("uploaded_sha256", "run_id.archive_sha256", "verified_at", "failed_stage",
+                 "publication_status", "uploaded_size_bytes", "run_id.archive_size_bytes")
+    def _outcomes(self):
+        for attempt in self:
+            attempt.upload_status = "Not performed"
+            if attempt.uploaded_sha256:
+                matches = (attempt.uploaded_sha256 == attempt.run_id.archive_sha256
+                           and attempt.uploaded_size_bytes == attempt.run_id.archive_size_bytes)
+                attempt.upload_status = "Matched" if matches else "Mismatch"
+            elif attempt.failed_stage == "uploading":
+                attempt.upload_status = "Incomplete"
+            attempt.verification_status = "Verified" if attempt.verified_at else "Unverified"
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -139,7 +155,7 @@ class Transfer(models.Model):
                 with ssh.session(p, time.monotonic() + min(p.deadline, 60)) as fs:
                     ssh.remove(fs, part)
             except Exception:
-                self._update_attempt(cleanup_status="failed")
+                self._update_attempt(cleanup_status="failed", cleanup_error="REMOTE_CLEANUP_FAILED")
                 return False
             self._update_attempt(cleanup_status="absent", cleanup_date=fields.Datetime.now())
             return True
@@ -185,7 +201,9 @@ class Transfer(models.Model):
                     requester = record.requested_by_id
                     ssh.require(requester.active and requester.has_group("base.group_system"),
                                 "AUTHORIZATION_ERROR")
-                    uncertain = any(a.publication_status == "uncertain" for a in run.attempt_ids)
+                    prior = record.search(
+                        [("run_id", "=", run.id), ("id", "<", record.id)], limit=1)
+                    uncertain = prior.publication_status == "uncertain"
                     if uncertain:
                         evidence["publication_status"] = "uncertain"
                     with local(run) as (src, expected):
@@ -203,6 +221,8 @@ class Transfer(models.Model):
                 evidence.update(error_code=code, failed_stage=stage,
                                 error_summary=code.replace("_", " ").capitalize())
             now = fields.Datetime.now()
+            if evidence.get("cleanup_status") == "failed":
+                evidence["cleanup_error"] = "REMOTE_CLEANUP_FAILED"
             success = state == "offsite_verified"
             if success:
                 evidence.update(verified_at=now, verification_method="SFTP SHA-256 readback")

@@ -38,6 +38,24 @@ class TestOffsite(TransactionCase):
         with self.assertRaisesRegex(s.Failure, "LOCAL_ARTIFACT_INVALID"), local(
                 SimpleNamespace(database_name=self.cr.dbname, env=self.env, state="failed")):
             pass
+        unsafe = SimpleNamespace(database_name=self.cr.dbname, env=self.env, state="local_verified",
+                                 local_verification_status="passed", archive_integrity_status="passed",
+                                 dump_completed=True, attachments_verified=True,
+                                 run_uuid=str(s.uuid.uuid4()), archive_name="../another.zip")
+        with self.assertRaisesRegex(s.Failure, "LOCAL_ARTIFACT_INVALID"), local(unsafe):
+            pass
+
+    def test_explicit_key_only(self):
+        with patch.object(s, "server_file", side_effect=ValueError("SECRET_CANARY")), \
+                patch.object(s.paramiko, "Agent") as agent, \
+                patch.object(s.paramiko.Transport, "auth_password") as password, \
+                patch.object(s.socket, "getaddrinfo") as resolve:
+            with self.assertRaisesRegex(s.Failure, "^SSH_KEY_UNAVAILABLE$"), s.session(
+                    SimpleNamespace(key="fixture"), s.time.monotonic() + 5):
+                pass
+            agent.assert_not_called()
+            password.assert_not_called()
+            resolve.assert_not_called()
 
     def test_paths_and_protocol(self):
         fs = MagicMock()
