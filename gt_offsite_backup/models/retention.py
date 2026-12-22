@@ -108,6 +108,11 @@ class Policy(models.Model):
                         or not candidate.requirement_met or candidate.next_retry_at
                         or trigger != runs.search(self._scope(), limit=1)):
                     raise files.Failure("HOLD")
+                # Re-read after the committed intent. A replacement could have
+                # disappeared or changed between transactions.
+                for target in protected:
+                    target._verify_copy(tier, fs)
+                target = candidate
                 if remote:
                     path = candidate._verify_copy(tier, fs)
                     guard()
@@ -126,7 +131,13 @@ class Policy(models.Model):
             candidate._observe(tier, "deleted_by_retention", "Removal confirmed")
         except Exception as exc:
             code = getattr(exc, "code", "")
-            if intent:
+            if intent and target != candidate:
+                candidate._observe(tier, "deletion_failed", "Replacement recheck blocked removal")
+                if code in ("LOCAL_ARTIFACT_MISSING", "REMOTE_MISSING"):
+                    target._observe(tier, "missing", "Replacement absent at recheck")
+                elif code in ("LOCAL_ARTIFACT_CHANGED", "REMOTE_CHECKSUM_MISMATCH", "REMOTE_SIZE_MISMATCH"):
+                    target._observe(tier, "invalid", "Replacement changed at recheck")
+            elif intent:
                 candidate._observe(tier, "deletion_uncertain", "Recheck required")
             elif code in ("LOCAL_ARTIFACT_MISSING", "REMOTE_MISSING"):
                 target._observe(tier, "missing", "Absent before deletion")

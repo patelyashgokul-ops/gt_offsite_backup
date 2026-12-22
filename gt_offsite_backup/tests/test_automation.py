@@ -241,3 +241,42 @@ class TestAutomation(TransactionCase):
                 call_kw(cfg.with_user(user), method, args, {"context": {"internal": True}})
         with self.assertRaises(AccessError):
             call_kw(cfg, "write", [cfg.ids, {"alerted_users": {"1": ["Storage"]}}], {})
+
+    def test_replacement_changed_after_intent(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+
+        workspace = Path(__file__).resolve().parents[1] / ".test"
+        workspace.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=workspace) as folder, patch.object(
+                engine, "destination", return_value=Path(folder)):
+            root = Path(folder)
+            cfg = self.cfg
+            cfg.write(dict(retention_enabled=True, local_minimum_verified_copies=1))
+            runs = self.env["gt.backup.run"].with_user(cfg.env.user)
+            now = datetime(2026, 12, 20)
+            copies = []
+            for age in (40, 1):
+                run = runs.browse(cfg.action_request()["res_id"])
+                name = run.run_uuid + ".zip"
+                (root / name).write_bytes(b"original")
+                run._remote(state="local_verified", queue_slot=False, archive_name=name,
+                            local_verification_status="passed", archive_integrity_status="passed",
+                            attachments_verified=True, dump_completed=True, local_availability="available",
+                            snapshot_started_at=now - timedelta(days=age), retention_due=True,
+                            archive_size_bytes=8, archive_sha256=hashlib.sha256(b"original").hexdigest())
+                copies.append(run)
+            old, latest = copies
+
+            def replace_after_intent():
+                self.assertEqual(old.local_availability, "deletion_pending")
+                (root / latest.archive_name).write_bytes(b"tampered")
+
+            with patch.object(type(self.cr), "commit", side_effect=replace_after_intent) as commit:
+                cfg._retain(latest, "local", Mock(), now)
+                commit.assert_called_once()
+            self.assertEqual(old.local_availability, "deletion_failed")
+            self.assertEqual(latest.local_availability, "invalid")
+            self.assertEqual((root / old.archive_name).read_bytes(), b"original")
