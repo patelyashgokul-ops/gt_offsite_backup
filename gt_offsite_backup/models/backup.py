@@ -95,7 +95,7 @@ class BackupConfig(models.Model):
     @api.constrains("name", "destination_type", "destination_reference")
     def _validate(self):
         for record in self:
-            if not (record.name or "").strip() :
+            if not (record.name or "").strip():
                 raise ValidationError("Provide a name and a supported destination.")
 
             if record.destination_type == "sftp":
@@ -182,9 +182,16 @@ class BackupRun(models.Model):
     destination_reference = fields.Char()
     destination_revision = fields.Char()
     verified_at = fields.Datetime()
+    attempt_count = fields.Integer(related="latest_attempt_id.attempt_number")
+    remote_size_bytes = fields.Float(related="latest_attempt_id.remote_size_bytes")
+    remote_sha256 = fields.Char(related="latest_attempt_id.remote_sha256")
+    transfer_seconds = fields.Float(related="latest_attempt_id.duration_seconds")
+    transfer_error = fields.Char(related="latest_attempt_id.error_summary")
     attempt_ids = fields.One2many("gt.backup.transfer.attempt", "run_id")
     latest_attempt_id = fields.Many2one("gt.backup.transfer.attempt", ondelete="restrict")
     requirement_met = fields.Boolean(compute="_requirement")
+
+    restore_status = fields.Selection([("untested", "Not tested")], default="untested")
 
     @api.depends("state", "destination_reference", "remote_verification_status")
     def _requirement(self):
@@ -192,7 +199,7 @@ class BackupRun(models.Model):
             run.requirement_met = run.state == "local_verified" and (
                 not run.destination_reference or run.remote_verification_status == "offsite_verified")
 
-    restore_status = fields.Selection([("untested", "Not tested")], default="untested")
+
     failed_stage = fields.Char()
     error_code = fields.Char()
     error_summary = fields.Char()

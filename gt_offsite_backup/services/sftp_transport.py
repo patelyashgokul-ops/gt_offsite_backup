@@ -117,9 +117,15 @@ def session(p, end):
     except Exception:
         raise Failure("SSH_KEY_UNAVAILABLE") from None
     # DNS is outside socket timeouts. Bound the wait even if the resolver stalls.
+    require(time.monotonic() < end, "REMOTE_TRANSFER_TIMEOUT")
     addresses = []
-    lookup = threading.Thread(target=lambda: addresses.extend(
-        socket.getaddrinfo(p.host, p.port, type=socket.SOCK_STREAM)), daemon=True)
+    def resolve():
+        try:
+            addresses.extend(socket.getaddrinfo(p.host, p.port, type=socket.SOCK_STREAM))
+        except OSError:
+            pass
+
+    lookup = threading.Thread(target=resolve, daemon=True)
     lookup.start()
     lookup.join(min(p.connect, max(0, end - time.monotonic())))
     require(not lookup.is_alive(), "REMOTE_TRANSFER_TIMEOUT")
@@ -174,9 +180,9 @@ def session(p, end):
         raise
     finally:
         timer.cancel()
-        sock.close()
         if transport:
             transport.close()
+        sock.close()
 
 
 def metadata(fs, path):
@@ -231,13 +237,20 @@ def probe(fs, base):
             if path == a:
                 expected = (len(data), hashlib.sha256(data).hexdigest())
         try:
+            with fs.open(a, "wx", 0):
+                raise Failure("REMOTE_EXCLUSIVE_CREATE_UNSAFE")
+        except OSError:
+            verify(fs, a, expected, {})
+        try:
             fs.rename(a, b)
         except OSError:
             verify(fs, b, (64, hashlib.sha256(data).hexdigest()), {})
         else:
             raise Failure("REMOTE_PUBLICATION_UNSAFE")
         remove(fs, b)
+        owned.discard(b)
         fs.rename(a, b)
+        owned.add(b)
         require(metadata(fs, a) is None, "REMOTE_PUBLICATION_UNSAFE")
         verify(fs, b, expected, {})
     finally:
@@ -251,7 +264,8 @@ def probe(fs, base):
 
 
 def names(p, run, attempt):
-    require(str(uuid.UUID(run)) == run and str(uuid.UUID(attempt)) == attempt)
+    for value in (run, attempt):
+        require(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", value))
     final = posixpath.join(p.directory, run + ".zip")
     return final, final + "." + attempt + ".part"
 
@@ -321,3 +335,4 @@ def reconcile(p, final, part, end, expected, evidence):
         except Exception:
             evidence.update(cleanup_status="failed")
         require(evidence["publication_status"] != "failed", "REMOTE_PUBLICATION_FAILED")
+

@@ -80,6 +80,11 @@
             <field name="destination_reference"/>
             <field name="destination_revision"/>
             <field name="verified_at"/>
+            <field name="attempt_count" invisible="not destination_reference"/>
+            <field name="remote_size_bytes" invisible="not destination_reference"/>
+            <field name="remote_sha256" invisible="not destination_reference"/>
+            <field name="transfer_seconds" invisible="not destination_reference"/>
+            <field name="transfer_error" invisible="not transfer_error"/>
             <field name="latest_attempt_id" string="Latest transfer"/>
           </group>
           <group string="Transfer history" invisible="not destination_reference">
