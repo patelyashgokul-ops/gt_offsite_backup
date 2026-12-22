@@ -75,7 +75,13 @@ def source(path):
                 raise Failure("ATTACHMENT_CHECKSUM_MISMATCH")
 
 
-def remove_verified(path, size, sha, digest, guard):
+def identity(meta):
+    if not meta.st_ino:
+        raise Failure("UNSAFE_FILE_PATH")
+    return f"{meta.st_dev}:{meta.st_ino}"
+
+
+def remove_verified(path, size, sha, digest, guard, *, expected_id=None, links=1):
     """Windows deletes by pinned handle. POSIX requires an exclusive private root."""
     with ExitStack() as stack:
         if os.name == "nt":
@@ -87,7 +93,8 @@ def remove_verified(path, size, sha, digest, guard):
         stack.callback(os.close, fd)
         before = os.fstat(fd)
         with os.fdopen(fd, "rb", closefd=False) as stream:
-            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != links
+                    or (expected_id and identity(before) != expected_id)
                     or before.st_size != size or digest(stream) != sha):
                 raise Failure("LOCAL_ARTIFACT_CHANGED")
         guard()
@@ -101,7 +108,7 @@ def remove_verified(path, size, sha, digest, guard):
                 raise c.WinError(c.get_last_error())
         else:
             current = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
-            if (not os.path.samestat(before, current) or current.st_nlink != 1
+            if (not os.path.samestat(before, current) or current.st_nlink != links
                     or before.st_mtime_ns != current.st_mtime_ns):
                 raise Failure("LOCAL_ARTIFACT_CHANGED")
             os.unlink(path.name, dir_fd=parent)

@@ -1,9 +1,13 @@
 """Private entry point for a supervised single-database Odoo shell."""
+import os
+import re
+import uuid
+
 from odoo import api, fields, models
 
 from .backup import admin, STAGES
 from .transfer import execution_lock
-from ..services import engine
+from ..services import engine, files
 
 
 class Worker(models.Model):
@@ -19,21 +23,81 @@ class Worker(models.Model):
                 worker = api.Environment(cr, self.env.uid, {})[self._name]
                 worker._cycle([("storage_binding", "=", binding), ("database_name", "=", db)])
 
+    def _recover_local(self, lock, now):
+        """Inspect only a private workspace and final inode recorded before publication."""
+        root = self._bound_root()
+        proof = self.staging or {}
+        cleanup_failed = False
+        final_ok = False
+        note = "Interrupted before verified publication."
+
+        def guard():
+            lock.execute("SELECT 1")
+            if self._bound_root() != root:
+                raise files.Failure("CONFIGURATION_ERROR")
+
+        try:
+            if (self.state != "verifying" or not proof.get("part")
+                    or self.archive_integrity_status != "passed" or not self.attachments_verified
+                    or not self.dump_completed or not self.snapshot_started_at
+                    or str(uuid.UUID(self.run_uuid)) != self.run_uuid):
+                raise files.Failure("INTERRUPTED")
+            if not re.fullmatch(r"[.]partial-[a-z0-9_]{8}", proof["dir"]):
+                raise files.Failure("UNSAFE_FILE_PATH")
+            stage = root / proof["dir"]
+            final = root / (self.run_uuid + ".zip")
+            if stage.exists():
+                if stage.resolve(strict=True) != stage or files.identity(stage.lstat()) != proof["id"]:
+                    raise files.Failure("UNSAFE_FILE_PATH")
+                sql, part = stage / "dump.sql", stage / "archive.part"
+                if sql.exists():
+                    files.remove_verified(sql, self.database_dump_size_bytes, proof["sql_hash"],
+                                          engine.digest, guard, expected_id=proof["sql"])
+                if part.exists():
+                    linked = final.exists()
+                    if linked and not os.path.samestat(part.lstat(), final.lstat()):
+                        raise files.Failure("ARTIFACT_CONFLICT")
+                    files.remove_verified(part, proof["size"], proof["sha"], engine.digest,
+                                          guard, expected_id=proof["part"], links=2 if linked else 1)
+                guard()
+                stage.rmdir()  # Never remove unexpected entries.
+            if final.exists():
+                with files.source(final) as stream:
+                    meta = os.fstat(stream.fileno())
+                    final_ok = (files.identity(meta) == proof["part"] and meta.st_size == proof["size"]
+                                and engine.digest(stream) == proof["sha"])
+                if not final_ok:
+                    note = "Publication identity conflict. Preserved for review."
+        except (OSError, files.Failure, KeyError, ValueError):
+            cleanup_failed = bool(proof)
+            note = "Interrupted. Inspect unconfirmed staging or publication." if proof else note
+        guard()
+        values = dict(finished_at=now, cleanup_failed=cleanup_failed,
+                      duration_seconds=max(0, (now - self.started_at).total_seconds()) if self.started_at else 0)
+        if final_ok:
+            self._transition("local_verified", dict(
+                values, archive_name=final.name, archive_size_bytes=proof["size"], archive_sha256=proof["sha"],
+                local_verification_status="passed", staging=False,
+                recovery_note="Interrupted publication reconciled by file identity, size and SHA-256."))
+        else:
+            self._transition("failed", dict(values, failed_stage=self.state, error_code="INTERRUPTED",
+                                            local_verification_status="failed", recovery_note=note,
+                                            error_summary=note))
+
     def _cycle(self, scope):
         cr = self.env.cr
         now = fields.Datetime.now()
         configs = self.env["gt.backup.config"]
-        with execution_lock(cr.dbname):
+        with execution_lock(cr.dbname) as lock:
             cr.rollback()  # Start a fresh repeatable-read snapshot after acquiring ownership.
             for cfg in configs.search([("backup_enabled", "=", True)], order="runner_seen asc nulls first, id", limit=24):
                 cfg._record_test(runner_seen=now)
-            for run in self.search(scope + ["|", ("state", "in", STAGES[1:-1]),
-                                           ("remote_verification_status", "=", "active")], limit=4):
+            recovered = self.search(scope + ["|", ("state", "in", STAGES[1:-1]),
+                                           ("remote_verification_status", "=", "active")], limit=4)
+            for run in recovered:
                 run._bound_root()
                 if run.state in STAGES[1:-1]:
-                    run._transition("failed", dict(failed_stage=run.state, error_code="INTERRUPTED",
-                                                   finished_at=now, local_verification_status="failed",
-                                                   error_summary="Lost worker. Inspect private staging and publication."))
+                    run._recover_local(lock, now)
                 else:
                     attempt = run.latest_attempt_id
                     attempt._destination()
@@ -77,7 +141,7 @@ class Worker(models.Model):
                     cr.commit()
                 trigger._remote(retention_due=False)
                 cr.commit()
-        for cfg in (job | transfer | trigger).mapped("config_id"):
+        for cfg in (job | transfer | trigger | recovered).mapped("config_id"):
             cfg._monitor(fields.Datetime.now())
             cr.commit()
 

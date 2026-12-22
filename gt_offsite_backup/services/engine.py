@@ -19,7 +19,7 @@ from odoo.exceptions import AccessError
 from odoo.modules.db import _dump_db_manifest
 from odoo.tools.misc import exec_pg_environ, find_pg_tool
 
-from .files import Failure, source
+from .files import Failure, source, identity
 
 LOCK = 16020001
 LIMIT = 100_000
@@ -261,10 +261,12 @@ def execute(registry, uid, run_id):
         try:
             sql = Path(tmp.name) / "dump.sql"
             path = sql.with_name("archive.part")
+            stats["staging"] = {"dir": sql.parent.name, "id": identity(sql.parent.lstat())}
             manifest, refs = capture(conn, db, sql, stats, advance)
             advance("collecting_files")
             fallback = "ARCHIVE_CREATION_FAILED"
             signature = pack(path, sql, manifest, refs, store)
+            stats["staging"].update(sql=identity(sql.lstat()), sql_hash=signature)
             advance("verifying")
             fallback = "ARCHIVE_VERIFICATION_FAILED"
             sha = verify(path, manifest, refs, signature, stats["database_dump_size_bytes"])
@@ -277,10 +279,20 @@ def execute(registry, uid, run_id):
                 cur.execute("SELECT 1")
             if destination(db) != root:
                 raise Failure("CONFIGURATION_ERROR")
+            # Durable proof before no-replace publication. The final path alone is insufficient.
+            stats["staging"].update(part=identity(path.lstat()), size=size, sha=sha)
+            with registry.cursor() as cr:
+                current = api.Environment(cr, uid, {})["gt.backup.run"].browse(run_id)
+                if current.state != "verifying":
+                    raise Failure("INTERRUPTED")
+                current._remote(**stats)
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
             os.link(path, root / filename)  # Same volume, atomic, no replacement.
         finally:
             try:
                 tmp.cleanup()
+                stats["staging"] = False
             except OSError:
                 stats["cleanup_failed"] = True
                 raise

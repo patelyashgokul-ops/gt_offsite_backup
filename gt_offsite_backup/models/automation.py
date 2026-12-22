@@ -67,6 +67,7 @@ class Automation(models.Model):
     notify_on_overdue = fields.Boolean(default=True)
     notify_on_recovery = fields.Boolean(default=True)
     incident = fields.Char(copy=False)
+    alerted_users = fields.Json(copy=False)
     mail_status = fields.Char(copy=False)
     runner_seen = fields.Datetime(copy=False)
     backup_health_state = fields.Char(default="Disabled", index=True, copy=False)
@@ -286,30 +287,40 @@ class Automation(models.Model):
     def _notify(self, problems, status, required):
         self._authorized()
         incident = ", ".join(problems)
-        previous = self.incident or ""
-        if incident == previous:
+        if not incident and (not self.incident or status != "Healthy"
+                             or not required or not required.requirement_met):
             return
-        if not incident and (status != "Healthy" or not required or not required.requirement_met):
-            return
-        send = ((not incident and self.notify_on_recovery)
-                or ("Overdue" in incident and "Overdue" not in previous and self.notify_on_overdue)
-                or (self.notify_on_failure and any(p != "Overdue" and p not in previous for p in problems)))
-        if send:
-            users = self.with_context(active_test=False).notification_user_ids
-            if not users or not all(map(approved, users)):
-                raise UserError("Review alert recipients.")
-            for user in users:
-                self.env["mail.mail"].create({
-                    "email_to": tools.email_normalize(user.email),
-                    "subject": "[Backup] " + (status if incident else "Protection recovered"),
-                    "body_html": f"<p>Configuration #{self.id} ({self.destination_type}) — {status}</p>"
-                                 f"<p>{incident or 'Protection recovered'}. Snapshot UTC "
-                                 f"{required.snapshot_started_at or 'unavailable'}. "
-                                 "Review Backup Operations and transfer history.</p>",
-                    "auto_delete": False,
-                })
+        users = self.with_context(active_test=False).notification_user_ids
+        if not users or not all(map(approved, users)):
+            raise UserError("Review alert recipients.")
+        # The config row serializes the recipient ledger and all mail inserts.
+        self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE", (self.id,))
+        previous = self.alerted_users or {}
+        current = {}
+        queued = False
+        for user in users:
+            key = str(user.id)
+            prior = set(previous.get(key, []))
+            enabled = {p for p in problems if (
+                self.notify_on_overdue if p == "Overdue" else self.notify_on_failure)}
+            if incident:
+                current[key] = sorted(enabled | (prior & set(problems)))
+            if not (enabled - prior or (not incident and prior and self.notify_on_recovery)):
+                continue
+            self.env["mail.mail"].create({
+                "email_to": tools.email_normalize(user.email),
+                "subject": "[Backup] " + (status if incident else "Protection recovered"),
+                "body_html": f"<p>Configuration #{self.id} ({self.destination_type}) — {status}</p>"
+                             f"<p>{incident or 'Protection recovered'}. Snapshot UTC "
+                             f"{required.snapshot_started_at or 'unavailable'}. "
+                             "Review Backup Operations and transfer history.</p>",
+                "auto_delete": False,
+            })
+            queued = True
+        if queued:
             self._record_test(mail_status="Queued for Odoo mail. Delivery unconfirmed.")
-        self._record_test(incident=incident or False)
+        if previous != current or self.incident != (incident or False):
+            self._record_test(incident=incident or False, alerted_users=current)
 
 
 class Lifecycle(models.Model):
@@ -320,6 +331,8 @@ class Lifecycle(models.Model):
     scheduled_at = fields.Datetime(index=True)
     _occurrence = models.Constraint("UNIQUE(config_id, scheduled_at)", "Already scheduled.")
     storage_binding = fields.Char(index=True)
+    staging = fields.Json(copy=False)
+    recovery_note = fields.Char()
     _snapshots = models.Index("(config_id, snapshot_started_at DESC, id DESC)")
     next_retry_at = fields.Datetime(index=True)
     automatic_attempts = fields.Integer()

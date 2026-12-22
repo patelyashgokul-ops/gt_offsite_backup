@@ -164,3 +164,34 @@ class TestAutomation(TransactionCase):
         cfg._monitor(now, sample)
         self.assertFalse(cfg.protection_snapshot)
         self.assertNotEqual(cfg.backup_health_state, "Healthy")
+
+    @patch.object(engine, "destination", return_value="synthetic")
+    def test_recipient_escalation(self, root):
+        cfg = self.cfg
+        first = self.env.ref("base.user_admin")
+        first.email = "one@example.invalid"
+        second = new_test_user(self.env, login="incident_admin", email="two@example.invalid",
+                               groups="base.group_system")
+        cfg.write(dict(notification_enabled=True, notification_user_ids=[(6, 0, first.ids)]))
+        mail = self.env["mail.mail"]
+        domain = [("subject", "like", "[Backup]")]
+        start = mail.search_count(domain)
+        run = self.env["gt.backup.run"].with_user(first).browse(cfg.action_request()["res_id"])
+        run._remote(state="local_verified", queue_slot=False, snapshot_started_at=datetime(2026, 1, 1))
+        cfg._notify(["Storage"], "Warning", run)
+        cfg.write(dict(notification_user_ids=[(4, second.id)]))
+        for _ in range(2):
+            cfg._notify(["Storage"], "Warning", run)
+        self.assertEqual(mail.search_count(domain), start + 2)
+        self.assertEqual({m.email_to for m in mail.search(domain, order="id desc", limit=2)},
+                         {"one@example.invalid", "two@example.invalid"})
+        for _ in range(2):
+            cfg._notify(["Storage", "Overdue"], "Critical", run)
+        self.assertEqual(mail.search_count(domain), start + 4)
+        run._remote(destination_reference="offsite", remote_verification_status="remote_failed")
+        cfg._notify([], "Healthy", run)
+        self.assertEqual(mail.search_count(domain), start + 4)
+        run._remote(remote_verification_status="offsite_verified")
+        for _ in range(2):
+            cfg._notify([], "Healthy", run)
+        self.assertEqual(mail.search_count(domain), start + 6)

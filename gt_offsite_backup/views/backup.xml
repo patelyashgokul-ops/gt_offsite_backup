@@ -74,7 +74,7 @@
             <field name="unverifiable_file_count"/>
             <field name="attachments_verified"/>
           </group></group>
-          <group string="Artifact lifecycle"><field name="local_availability"/><field name="local_observed"/><field name="local_intent"/><field name="remote_availability"/><field name="remote_observed"/><field name="remote_intent"/><field name="retention_note"/></group>
+          <group string="Artifact lifecycle"><field name="local_availability"/><field name="local_observed"/><field name="local_intent"/><field name="remote_availability"/><field name="remote_observed"/><field name="remote_intent"/><field name="retention_note"/><field name="recovery_note"/></group>
           <group string="Independent checks">
             <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
             <field name="requirement_met"/>
