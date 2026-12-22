@@ -242,7 +242,7 @@ def execute(registry, uid, run_id):
             root = run._bound_root()
             if run.trigger_type != "manual":
                 run.config_id._authorized()
-            if run.config_id._capacity(root)["storage_warning"]:
+            if run.config_id._capacity(root, preflight=True)["storage_warning"]:
                 raise Failure("INSUFFICIENT_DISK_SPACE")
             if run.destination_reference != run.config_id.destination_reference or bool(run.destination_reference) != (run.config_id.destination_type == "sftp"):
                 raise Failure("CONFIGURATION_ERROR")

@@ -33,7 +33,8 @@ class TestAutomation(TransactionCase):
     def test_authority(self):
         user = new_test_user(self.env, login="monitor_user", groups="base.group_user")
         other = self.cfg.with_user(user)
-        for method in (other.action_preview, other._run_once if hasattr(other, "_run_once") else other._cron_monitor,
+        for method in (other.action_preview, other._cron_monitor,
+                       self.env["gt.backup.run"].with_user(user)._run_once,
                        lambda: other.write({"schedule_enabled": True}),
                        lambda: other.write({"notification_enabled": True}),
                        lambda: self.cfg.write({"incident": "fake"}),
@@ -60,4 +61,48 @@ class TestAutomation(TransactionCase):
         cfg.write({"schedule_enabled": False})
         self.assertFalse(cfg.next_scheduled_at)
         self.assertEqual(run.scheduled_at, due + timedelta(days=8))
+
+
+    @patch.object(engine, "destination", return_value="synthetic")
+    def test_incident(self, root):
+        cfg = self.cfg
+        user = self.env.ref("base.user_admin")
+        user.email = "synthetic@example.invalid"
+        cfg.write(dict(notification_enabled=True, notification_user_ids=[(6, 0, user.ids)]))
+        mail = self.env["mail.mail"]
+        domain = [("subject", "like", "[Backup]")]
+        count = mail.search_count(domain)
+        now = datetime(2026, 12, 20, 2)
+        cfg._record_test(monitoring_since=now - timedelta(days=3))
+        sample = dict(free_bytes=10**12, needed=0, storage_warning=False)
+        with patch.object(type(mail), "create", side_effect=ValueError("SECRET_CANARY_160")):
+            cfg._monitor(now, sample)
+        self.assertFalse(cfg.incident)
+        self.assertIn("Queue failed", cfg.mail_status)
+        for _ in range(2):
+            cfg._monitor(now, sample)
+        self.assertEqual(cfg.incident, "Overdue")
+        self.assertEqual(mail.search_count(domain), count + 1)
+        self.assertEqual(mail.search(domain, limit=1).state, "outgoing")
+        self.assertNotIn("SECRET_CANARY_160", cfg.mail_status)
+        self.assertEqual(cfg.backup_health_state, "Critical")
+
+    @patch.object(engine, "destination", return_value="synthetic")
+    def test_retry_policy(self, root):
+        cfg = self.cfg
+        cfg.write(dict(automatic_retry_enabled=True, maximum_retry_attempts=1))
+        run = self.env["gt.backup.run"].with_user(cfg.env.user).browse(cfg.action_request()["res_id"])
+        now = datetime(2026, 12, 20, 2)
+        for code in ("SSH_HOST_KEY_UNKNOWN", "SSH_HOST_KEY_CHANGED", "SSH_AUTHENTICATION_FAILED",
+                     "REMOTE_CHECKSUM_MISMATCH", "REMOTE_ARTIFACT_CONFLICT", "REMOTE_PATH_UNSAFE"):
+            run._finish_transfer("remote_failed", now, code)
+            self.assertFalse(run.next_retry_at)
+        run._finish_transfer("publication_uncertain", now, "SSH_CONNECTION_FAILED")
+        self.assertFalse(run.next_retry_at)
+        run._finish_transfer("remote_failed", now, "SSH_CONNECTION_FAILED")
+        self.assertEqual(run.next_retry_at, now + timedelta(minutes=15))
+        run._remote(automatic_attempts=1)
+        run._finish_transfer("remote_failed", now, "REMOTE_TRANSFER_TIMEOUT")
+        self.assertTrue(run.retry_exhausted)
+        self.assertFalse(run.next_retry_at)
 

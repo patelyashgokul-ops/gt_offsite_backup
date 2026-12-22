@@ -153,11 +153,16 @@ class Automation(models.Model):
             raise UserError("Automation binding changed. Review deployment authorization.")
         return identity[:64]
 
-    def _capacity(self, root):
+    def _capacity(self, root, *, preflight=False):
         usage = shutil.disk_usage(root)
-        self.env.cr.execute("""SELECT pg_database_size(current_database()),
-            coalesce(sum(file_size),0) FROM ir_attachment WHERE store_fname IS NOT NULL""")
-        database, files = self.env.cr.fetchone()
+        if preflight:
+            self.env.cr.execute("SELECT pg_database_size(current_database())")
+        else:
+            self.env.cr.execute("""SELECT coalesce(sum(relpages), 0) * current_setting('block_size')::int
+                                   FROM pg_class WHERE relpages > 0""")
+        database = self.env.cr.fetchone()[0]
+        self.env.cr.execute("SELECT coalesce(sum(file_size),0) FROM ir_attachment WHERE store_fname IS NOT NULL")
+        files = self.env.cr.fetchone()[0]
         self.env.cr.execute("""SELECT coalesce(sum(archive_size_bytes),0)
             FROM gt_backup_run WHERE storage_binding=%s AND local_availability='available'""",
                             (engine.binding(self.env.cr.dbname, root),))

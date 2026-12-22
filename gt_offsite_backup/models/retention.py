@@ -102,8 +102,8 @@ class Policy(models.Model):
                 self.env.cr.commit()
                 intent = True
                 guard()
-                _, protected, renewed, _ = self._plan(tier, now)
-                if (protected.ids != keep.ids or not self.retention_enabled
+                _, protected, _, _ = self._plan(tier, now)
+                if (protected.ids != keep.ids or not trigger.retention_due or not self.retention_enabled
                         or candidate[tier + "_availability"] != "deletion_pending"
                         or not candidate.requirement_met or candidate.next_retry_at
                         or trigger != runs.search(self._scope(), limit=1)):

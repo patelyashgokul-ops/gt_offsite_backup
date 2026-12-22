@@ -1,12 +1,12 @@
 # Offsite Database & Filestore Backups
 
-Golok Technology · Odoo 20 Community · Phase 2 · USD 49 · OPL-1
+Golok Technology · Odoo 20 Community · Phase 3 · USD 49 · OPL-1
 
 Each ZIP contains sensitive data from **all companies** in the current database,
 including database-resident secrets. Files are unencrypted. Restrict and encrypt
 the storage volume. Keep backups outside web roots, add-on directories, shares
 and the Odoo data directory. Optional SFTP delivery follows local verification.
-Installation starts no jobs. No restore UI, retention or alerts.
+Installation leaves the dispatcher inactive. No restore UI.
 
 ## Operator setup
 
@@ -185,7 +185,7 @@ the lock has been released. The next attempt checks the deterministic final
 path before any upload. Investigate conflicting files manually. A cleanup
 request only targets the recorded exclusive temporary name. A crash before
 ownership is recorded or an interrupted probe may leave files for operator
-inspection. Never delete by suffix. No verified backup retention is provided.
+inspection. Never delete by suffix. See the opt-in retention policy below.
 
 Plan for an upload and two full reads (about three payloads) on normal success.
 SHA-256 of remote bytes proves content at verification time only. It gives no
@@ -198,4 +198,116 @@ Never copy environment bindings, profile or keys to a clone. Disable workers
 and remove authorization before restoring a same-name database. A server
 administrator reproducing all bindings can authorize the same destination.
 
+
+
+## Scheduled operation
+
+Complete server setup above first. Give each deployment a unique GT_DEPLOYMENT,
+including for local storage. Use one exclusive private root per database and
+one exclusive SFTP namespace. Keep the variables identical across workers.
+Changing root, database, deployment or profile invalidates bindings. Recheck
+the destination, then disable and re-enable the relevant automation switches.
+Do not rebind old runs by editing SQL. Before upgrading drain the previous
+queue and resolve interrupted operations. Older records without a storage
+binding remain historical and outside automated processing.
+
+Use a dedicated supervised one-shot process. Place the following line in a
+private file named tick.py outside the web and add-on roots.
+
+```python
+env["gt.backup.run"].with_user(env.ref("base.user_admin"))._run_once()
+```
+
+Run every two minutes with the trusted Python environment. For example on Linux
+
+```sh
+python /opt/odoo/odoo-bin shell -c /private/odoo.conf -d YOUR_DATABASE --no-http --max-cron-threads=0 < /private/tick.py
+```
+
+On Windows use Task Scheduler and a PowerShell wrapper with Get-Content -Raw
+on the script piped to the equivalent Python invocation. Use a systemd
+oneshot timer on Linux. Disable overlapping instances. Monitor exit codes,
+restart on the next interval, and alert independently if the scheduler,
+database, mail service or runner stops. Give the service enough time and
+connections for a one-hour dump, packing, verification, bounded SFTP
+sessions and replacement reads. Stop the entire process tree on shutdown.
+The built-in administrator must remain active with Settings authority.
+The one-shot processes one full request, one transfer, one due retry claim
+and one retention generation per invocation. Keep using the separate probe
+and temporary cleanup commands above when explicitly requested.
+
+Enable the inactive scheduled action **Backup schedule and protection checks**
+under Technical settings and allow Odoo cron workers. It samples up to 12
+enabled configurations per pass. Enable automatic scheduling on the desired
+configuration. Default time is 02:00 UTC. Weekly uses the selected UTC weekday.
+Disabling scheduling keeps manual requests available. Activation starts with
+the next future slot. A late dispatcher collapses elapsed slots to the latest,
+counts slots at least five minutes late as missed and keeps the original
+calendar anchor. A busy queue defers dispatch. Repeated manual requests for
+the same configuration return the pending job. Other configurations wait.
+The full queue slot is released at local completion. Remote work continues
+under the same execution lock. Disabling the schedule preserves queued work.
+
+Only opt in to automatic retry after verifying the profile. Connection failures
+and transfer timeouts can retry after 15, 60 and then 180 minutes, up to the
+configured 0–5 attempts. Each reuses the pinned ZIP and independently checks
+size, SHA-256 and profile. Review integrity, trust and publication problems
+manually. A subsequent authorized transfer reconciles an existing final
+before attempting upload. Recovery needs a free database lock. It records
+an interrupted dump as failed and preserves unconfirmed local files for
+inspection. Never adopt orphaned files or restart an incomplete dump.
+
+## Protection and alerts
+
+Enable notifications and select active Settings users with one email each.
+Configure and test Odoo outbound mail separately. Failure, overdue and
+recovery switches control the messages. The incident and mail row commit
+together. Identical recurring checks do not enqueue again. Check Technical
+Emails for actual queue failures. A queued message is not evidence of
+delivery and external SMTP can duplicate or lose messages.
+
+Health uses the latest known available snapshot in the current scope.
+Offsite protection requires remote verification. A new local result cannot
+refresh that age. Before the first qualifying backup the overdue clock
+starts at activation. Review missing copies, warnings, overdue time, pending
+transfers, runner heartbeat and cron history. A long job may delay the
+heartbeat. Inspect supervisor logs and lock ownership before intervention.
+Check the configured maximum age against the schedule including weekly gaps.
+Failures can push actual age beyond the target. Historical checks do not
+continuously detect external changes.
+
+All staging is on the publication volume. Allow the free-space reserve plus
+four times database size and twice attachment metadata size, with additional
+headroom for growth and archive overhead. The monitor estimates database
+size from catalog pages. The runner measures it again before dumping.
+Neither compression nor the estimate guarantees sufficient space. Managed
+usage sums known available ZIP sizes. Remote capacity remains unknown.
+
+## Retention and restore drills
+
+Preview estimates age and count eligibility from history. It performs no
+deletion. Automatic retention requires explicit activation and the newest
+successful configured outcome. It considers at most one oldest eligible
+file per tier per success. Defaults protect 14 days and three local copies,
+30 days and five remote copies. Snapshot time must be older than the cutoff
+and outside the newest protected set for that configuration and binding.
+Pending or unresolved offsite work holds its local file. The runner streams
+the candidate and required replacements before recording intent and removing
+the exact managed file. Missing or damaged replacements block deletion.
+An interrupted removal is rechecked separately. Absence alone cannot prove
+who removed a file. Investigate failed and uncertain states before relying
+on storage counts. Restrict all other writers. POSIX and SFTP path operations
+cannot guarantee atomic comparison and deletion against a hostile writer.
+Remote storage may change externally. Retention cannot protect against every
+storage failure. SFTP does not guarantee encryption at rest.
+
+Before restoring, isolate the target network, block outbound connections
+and mail, remove production variables, keys and mounts, stop all runners,
+disable HTTP and cron, and use separate PostgreSQL and Odoo data locations.
+Neutralize the restored database. Review all pending jobs, standard scheduled
+actions and outgoing mail before starting services. Never run the clone with
+production authorization, especially under the same database name.
+Verify known business rows, file-backed attachments and application behavior.
+A verified backup is not proof of a successful future restore. An independent
+restore test remains necessary.
 
