@@ -274,7 +274,7 @@ class TestAutomation(TransactionCase):
                 self.assertEqual(old.local_availability, "deletion_pending")
                 (root / latest.archive_name).write_bytes(b"tampered")
 
-            with patch.object(type(self.cr), "commit", side_effect=replace_after_intent) as commit:
+            with patch.object(self.cr, "commit", side_effect=replace_after_intent) as commit:
                 cfg._retain(latest, "local", Mock(), now)
                 commit.assert_called_once()
             self.assertEqual(old.local_availability, "deletion_failed")

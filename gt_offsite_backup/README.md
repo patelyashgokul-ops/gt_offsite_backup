@@ -302,8 +302,11 @@ file per tier per success. Defaults protect 14 days and three local copies,
 30 days and five remote copies. Snapshot time must be older than the cutoff
 and outside the newest protected set for that configuration and binding.
 Pending or unresolved offsite work holds its local file. The runner streams
-the candidate and required replacements before recording intent and removing
-the exact managed file. Missing or damaged replacements block deletion.
+the candidate and required replacements before recording intent. It rechecks
+the protected set and reads its contents again after committing intent, then
+revalidates the exact candidate. Budget two reads per protected copy and
+two reads of the candidate per tier. The SFTP session deadline covers all of
+these reads. Missing or damaged replacements block deletion.
 An interrupted removal is rechecked separately. Absence alone cannot prove
 who removed a file. Investigate failed and uncertain states before relying
 on storage counts. Restrict all other writers. POSIX and SFTP path operations

@@ -17,6 +17,12 @@ class Policy(models.Model):
 
     retention_preview = fields.Text(compute="_preview")
 
+    def _clear_holds(self, tier):
+        other = "local" if tier == "remote" else "remote"
+        return [("next_retry_at", "=", False), "|", ("destination_reference", "=", False),
+                "&", ("remote_verification_status", "=", "offsite_verified"),
+                (other + "_availability", "in", ["available", "deleted_by_retention"])]
+
     def _plan(self, tier, now):
         remote = tier == "remote"
         domain = self._scope(remote) + [(tier + "_availability", "=", "available"),
@@ -28,9 +34,7 @@ class Policy(models.Model):
         count = self[tier + "_minimum_verified_copies"]
         keep = runs.search(domain, order=ORDER, limit=count)
         cutoff = now - timedelta(days=self[tier + "_retention_days"])
-        eligible = domain + [("id", "not in", keep.ids), ("snapshot_started_at", "<", cutoff),
-                             ("next_retry_at", "=", False), "|", ("destination_reference", "=", False),
-                             ("remote_verification_status", "=", "offsite_verified")]
+        eligible = domain + [("id", "not in", keep.ids), ("snapshot_started_at", "<", cutoff)] + self._clear_holds(tier)
         return domain, keep, eligible, cutoff
 
     def _preview(self):
@@ -46,10 +50,12 @@ class Policy(models.Model):
                 size = runs._read_group(eligible, [], ["archive_size_bytes:sum"])[0][0] or 0
                 lines.append(f"{tier} {cfg.destination_reference if tier == 'remote' else 'server root'}"
                              f" | verified {total}, protected {total-count}, eligible {count}, {size:.0f} bytes")
-                for run in runs.search(domain, order=ORDER, limit=100):
+                page = runs.search(domain, order=ORDER, limit=100)
+                deletable = runs.search(eligible + [("id", "in", page.ids)])
+                for run in page:
                     reason = ("minimum copies" if run in keep else
                               "within age limit" if run.snapshot_started_at >= cutoff else
-                              "transfer hold" if not run.requirement_met or run.next_retry_at else
+                              "transfer or recovery hold" if run not in deletable else
                               "eligible by age and copy count")
                     lines.append(f"{run.run_uuid} | {(now-run.snapshot_started_at).days} days | verified | {reason}")
                 if total > 100:
@@ -105,7 +111,8 @@ class Policy(models.Model):
                 _, protected, _, _ = self._plan(tier, now)
                 if (protected.ids != keep.ids or not trigger.retention_due or not self.retention_enabled
                         or candidate[tier + "_availability"] != "deletion_pending"
-                        or not candidate.requirement_met or candidate.next_retry_at
+                        or not candidate.requirement_met
+                        or not runs.search_count(self._clear_holds(tier) + [("id", "=", candidate.id)])
                         or trigger != runs.search(self._scope(), limit=1)):
                     raise files.Failure("HOLD")
                 # Re-read after the committed intent. A replacement could have
