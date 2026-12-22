@@ -301,7 +301,10 @@ successful configured outcome. It considers at most one oldest eligible
 file per tier per success. Defaults protect 14 days and three local copies,
 30 days and five remote copies. Snapshot time must be older than the cutoff
 and outside the newest protected set for that configuration and binding.
-Pending or unresolved offsite work holds its local file. The runner streams
+Pending or unresolved offsite work holds its local file. Missing, damaged or
+uncertain copies also protect their counterpart at the other location. A
+confirmed policy removal permits the remaining tier to follow its own age
+and count rules. The runner streams
 the candidate and required replacements before recording intent. It rechecks
 the protected set and reads its contents again after committing intent, then
 revalidates the exact candidate. Budget two reads per protected copy and
