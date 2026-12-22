@@ -144,8 +144,9 @@ class Automation(models.Model):
                 cfg._record_test(**values)
 
     def _identity(self):
+        root = self._eligible()
         revision = self._profile().revision if self.destination_type == "sftp" else ""
-        return engine.binding(self.env.cr.dbname, self._eligible()) + revision
+        return engine.binding(self.env.cr.dbname, root) + revision
 
     def _authorized(self):
         identity = self._identity()
