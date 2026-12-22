@@ -8,7 +8,7 @@
     "price": 49.0,
     "currency": "USD",
     "depends": ["base", "mail"],
-    "data": ["security/ir.model.access.csv", "views/backup.xml"],
+    "data": ["security/ir.access.csv", "views/backup.xml"],
     "application": True,
     "installable": True,
 }

@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+config_admin,Backup settings,gt.backup.config,base.group_system,cru,
+run_admin,Backup audit,gt.backup.run,base.group_system,r,

@@ -1,3 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-config_admin,Backup settings,model_gt_backup_config,base.group_system,1,1,1,0
-run_admin,Backup audit,model_gt_backup_run,base.group_system,1,0,0,0
