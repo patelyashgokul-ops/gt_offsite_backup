@@ -224,3 +224,20 @@ class TestAutomation(TransactionCase):
             self.assertIn("conflict", run.recovery_note)
             self.assertFalse(run.requirement_met)
             self.assertEqual(final.read_bytes(), original.read_bytes())
+
+    def test_rpc_boundary(self):
+        from odoo.service.model import call_kw
+        user = new_test_user(self.env, login="ordinary_rpc", groups="base.group_user")
+        cfg = self.cfg
+        for method in ("_retain", "_dispatch", "_record_test", "_notify", "_cron_monitor"):
+            with self.assertRaises(AccessError):
+                call_kw(cfg, method, [], {})
+        for method in ("_run_once", "_recover_local", "_reconcile_delete", "_remote"):
+            with self.assertRaises(AccessError):
+                call_kw(self.env["gt.backup.run"], method, [], {})
+        for method, args in (("action_preview", [cfg.ids]), ("action_request", [cfg.ids]),
+                             ("write", [cfg.ids, {"schedule_enabled": True}])):
+            with self.assertRaises(AccessError):
+                call_kw(cfg.with_user(user), method, args, {"context": {"internal": True}})
+        with self.assertRaises(AccessError):
+            call_kw(cfg, "write", [cfg.ids, {"alerted_users": {"1": ["Storage"]}}], {})

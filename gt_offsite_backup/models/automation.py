@@ -349,7 +349,7 @@ class Lifecycle(models.Model):
     def _bound_root(self):
         root = self.config_id._eligible()
         if self.database_name != self.env.cr.dbname or self.storage_binding != engine.binding(self.database_name, root):
-            raise UserError("Storage binding changed or unavailable.")
+            raise UserError("DEPLOYMENT_NOT_AUTHORIZED")
         return root
 
     def _finish_transfer(self, state, now, code):

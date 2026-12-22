@@ -110,6 +110,7 @@ class Worker(models.Model):
                     "deletion_pending", "deletion_uncertain"])], order=tier + "_observed, id", limit=1)
                 if pending:
                     pending._reconcile_delete(tier)
+                    recovered |= pending
                     cr.commit()
             due = self.search(scope + [("next_retry_at", "<=", now)], order="next_retry_at, id", limit=1)
             if due:
