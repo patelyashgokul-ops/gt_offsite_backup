@@ -161,7 +161,7 @@ class Automation(models.Model):
         self.env.cr.execute("""SELECT coalesce(sum(archive_size_bytes),0)
             FROM gt_backup_run WHERE storage_binding=%s AND local_availability='available'""",
                             (engine.binding(self.env.cr.dbname, root),))
-        return dict(total_bytes=usage.total, free_bytes=usage.free, used_bytes=usage.used,
+        return dict(needed=database * 4 + int(files) * 2, total_bytes=usage.total, free_bytes=usage.free, used_bytes=usage.used,
                     managed_bytes=self.env.cr.fetchone()[0], storage_checked=fields.Datetime.now(),
                     storage_warning=usage.free < self.minimum_free_space_bytes + database * 4 + int(files) * 2)
 
@@ -189,6 +189,7 @@ class Automation(models.Model):
         admin(self.env)
         now = fields.Datetime.now()
         configs = self.search([("backup_enabled", "=", True)], order="evaluated_at asc nulls first, id", limit=12)
+        sample = {}
         for cfg in configs:
             self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE SKIP LOCKED", (cfg.id,))
             if not self.env.cr.fetchone():
@@ -196,7 +197,7 @@ class Automation(models.Model):
             try:
                 with self.env.cr.savepoint():
                     cfg._dispatch(now)
-                    cfg._monitor(now)
+                    cfg._monitor(now, sample)
             except Exception:
                 cfg._record_test(backup_health_state="Unavailable", evaluated_at=now,
                                  operations="Review authorization, storage and dispatcher")
@@ -210,7 +211,7 @@ class Automation(models.Model):
                        ("destination_revision", "=", self._profile().revision)]
         return domain
 
-    def _monitor(self, now):
+    def _monitor(self, now, sample=None):
         domain = self._scope()
         runs = self.env["gt.backup.run"]
         remote = self.destination_type == "sftp"
@@ -225,7 +226,12 @@ class Automation(models.Model):
         overdue = max(0, age - self.maximum_backup_age_hours)
         problems = []
         try:
-            capacity = self._capacity(self._eligible())
+            if sample is None:
+                sample = {}
+            if not sample:
+                sample.update(self._capacity(self._eligible()))
+            capacity = dict(sample)
+            capacity["storage_warning"] = capacity["free_bytes"] < self.minimum_free_space_bytes + capacity.pop("needed")
         except Exception:
             capacity = dict(storage_warning=True)
         if capacity["storage_warning"]:
