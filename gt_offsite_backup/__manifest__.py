@@ -1,6 +1,7 @@
 {
     "name": "Offsite Database & Filestore Backups",
     "summary": "Queue and verify local database and attachment backups",
+    "description": "Administrator queue for local database and filestore backups with snapshot-based verification. A dedicated server worker is required.",
     "author": "Golok Technology",
     "version": "20.0.1.0.0",
     "category": "Administration",
