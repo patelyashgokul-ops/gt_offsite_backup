@@ -195,3 +195,32 @@ class TestAutomation(TransactionCase):
         for _ in range(2):
             cfg._notify([], "Healthy", run)
         self.assertEqual(mail.search_count(domain), start + 6)
+
+    def test_recovery_conflict(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from ..services.files import identity
+
+        workspace = Path(__file__).resolve().parents[1] / ".test"
+        workspace.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=workspace) as folder, patch.object(
+                engine, "destination", return_value=Path(folder)):
+            root = Path(folder)
+            runs = self.env["gt.backup.run"].with_user(self.cfg.env.user)
+            run = runs.browse(self.cfg.action_request()["res_id"])
+            original = root / "held"
+            final = root / (run.run_uuid + ".zip")
+            original.write_bytes(b"verified")
+            final.write_bytes(original.read_bytes())
+            proof = dict(dir=".partial-abcdefgh", part=identity(original.lstat()),
+                         size=8, sha=hashlib.sha256(b"verified").hexdigest())
+            now = datetime(2026, 12, 20)
+            run._remote(state="verifying", staging=proof, snapshot_started_at=now,
+                        dump_completed=True, attachments_verified=True, archive_integrity_status="passed")
+            run._recover_local(Mock(), now)
+            self.assertEqual(run.error_code, "INTERRUPTED")
+            self.assertIn("conflict", run.recovery_note)
+            self.assertFalse(run.requirement_met)
+            self.assertEqual(final.read_bytes(), original.read_bytes())

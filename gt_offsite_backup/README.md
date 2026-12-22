@@ -68,7 +68,7 @@ export (one hour timeout), compression and verification passes. Snapshot queries
 have a ten minute per-statement limit. No global worker limits are changed.
 Metadata and ZIP indexes scale with unique files, capped at 100,000 per run.
 Plan memory with representative data. Keep the PostgreSQL session alive through
-publication. The local repository grows until an operator manages it.
+publication. Without retention the repository grows until an operator manages it.
 
 ## Development
 
@@ -254,15 +254,25 @@ configured 0–5 attempts. Each reuses the pinned ZIP and independently checks
 size, SHA-256 and profile. Review integrity, trust and publication problems
 manually. A subsequent authorized transfer reconciles an existing final
 before attempting upload. Recovery needs a free database lock. It records
-an interrupted dump as failed and preserves unconfirmed local files for
-inspection. Never adopt orphaned files or restart an incomplete dump.
+an interrupted dump as failed. Before publishing, the worker commits the
+private staging directory and file identities, byte counts and hashes. After
+a crash, the next worker checks for the exact original file. It removes
+only matching, verified staging entries and an empty workspace, then checks
+the final ZIP through a pinned single-link handle. A matching identity,
+size and SHA-256 can complete the interrupted run and queue its original
+offsite requirement. Check the Recovery Note in history. Unconfirmed or
+conflicting files remain for operator inspection. Never adopt orphaned files
+or restart an incomplete dump.
 
 ## Protection and alerts
 
 Enable notifications and select active Settings users with one email each.
 Configure and test Odoo outbound mail separately. Failure, overdue and
 recovery switches control the messages. The incident and mail row commit
-together. Identical recurring checks do not enqueue again. Check Technical
+together. Each active incident keeps the set of causes already queued for each
+approved user. A newly added recipient receives the active alert. Additional
+causes can escalate it. Recovery only goes to users alerted during that incident.
+Identical recurring checks do not enqueue again. Check Technical
 Emails for actual queue failures. A queued message is not evidence of
 delivery and external SMTP can duplicate or lose messages.
 
