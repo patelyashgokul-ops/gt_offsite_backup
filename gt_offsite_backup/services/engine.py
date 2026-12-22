@@ -219,6 +219,10 @@ def execute(registry, uid, run_id):
             if not run.requested_by_id.active or not run.requested_by_id.has_group("base.group_system"):
                 raise Failure("AUTHORIZATION_ERROR")
             root = run.config_id._eligible()
+            if bool(run.destination_reference) != (run.config_id.destination_type == "sftp"):
+                raise Failure("CONFIGURATION_ERROR")
+            if run.destination_reference:
+                run.config_id._profile(run.destination_revision)
             attachment = env["ir.attachment"]
             store = Path(tools.config.filestore(db))
             if (attachment._storage() not in ("file", "db")

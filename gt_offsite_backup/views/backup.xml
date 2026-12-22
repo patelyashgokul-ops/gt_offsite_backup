@@ -1,4 +1,24 @@
 <odoo>
+    <record id="attempt_form" model="ir.ui.view">
+      <field name="name">gt.backup.transfer.attempt.form</field>
+      <field name="model">gt.backup.transfer.attempt</field>
+      <field name="arch" type="xml">
+        <form create="0" edit="0" delete="0">
+          <header><button name="action_queue_cleanup" type="object" string="Queue Temporary File Cleanup" invisible="not finished_at or cleanup_status not in ('owned','failed')"/></header>
+          <sheet><group><group string="Transfer">
+            <field name="run_id"/><field name="attempt_number"/><field name="attempt_uuid"/>
+            <field name="requested_by_id"/><field name="started_at"/><field name="finished_at"/>
+            <field name="duration_seconds"/><field name="state" widget="badge"/>
+            <field name="failed_stage"/><field name="error_code"/><field name="error_summary"/>
+          </group><group string="Integrity and publication">
+            <field name="remote_artifact_identifier"/><field name="uploaded_size_bytes"/><field name="uploaded_sha256"/>
+            <field name="remote_size_bytes"/><field name="read_bytes"/><field name="remote_sha256"/>
+            <field name="verification_method"/><field name="verified_at"/>
+            <field name="publication_status"/><field name="cleanup_status"/><field name="cleanup_date"/>
+          </group></group></sheet>
+        </form>
+      </field>
+    </record>
     <record id="run_list" model="ir.ui.view">
       <field name="name">gt.backup.run.list</field>
       <field name="model">gt.backup.run</field>
@@ -6,11 +26,12 @@
         <list create="0" edit="0" delete="0">
             <field name="requested_at"/>
             <field name="config_id"/>
-            <field name="state" widget="badge" decoration-success="state == 'local_verified'" decoration-danger="state == 'failed'"/>
+            <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
             <field name="duration_seconds"/>
             <field name="archive_size_bytes"/>
             <field name="local_verification_status"/>
-            <field name="remote_verification_status"/>
+            <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
+            <field name="requirement_met"/>
             <field name="error_code"/>
         </list>
       </field>
@@ -20,6 +41,7 @@
       <field name="model">gt.backup.run</field>
       <field name="arch" type="xml">
         <form create="0" edit="0" delete="0">
+          <header><button type="object" name="action_retry" string="Retry Offsite Transfer" invisible="remote_verification_status not in ('remote_failed','publication_uncertain','active')" confirm="Queue another attempt? Active work is protected by a database lock."/></header>
           <sheet>
           <group><group string="Request">
             <field name="config_id"/>
@@ -27,7 +49,7 @@
             <field name="database_name"/>
             <field name="requested_by_id"/>
             <field name="trigger_type"/>
-            <field name="state" widget="badge" decoration-success="state == 'local_verified'" decoration-danger="state == 'failed'"/>
+            <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
           </group><group string="Timing">
             <field name="requested_at"/>
             <field name="started_at"/>
@@ -52,8 +74,24 @@
             <field name="attachments_verified"/>
           </group></group>
           <group string="Independent checks">
-            <field name="remote_verification_status"/>
+            <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
+            <field name="requirement_met"/>
             <field name="restore_status"/>
+            <field name="destination_reference"/>
+            <field name="destination_revision"/>
+            <field name="verified_at"/>
+            <field name="latest_attempt_id" string="Latest transfer"/>
+          </group>
+          <group string="Transfer history" invisible="not destination_reference">
+            <field name="attempt_ids" nolabel="1" colspan="2">
+              <list create="0" edit="0" delete="0">
+                <field name="attempt_number"/><field name="started_at"/><field name="finished_at"/>
+                <field name="state" widget="badge"/><field name="duration_seconds"/>
+                <field name="remote_size_bytes"/><field name="remote_sha256" optional="hide"/>
+                <field name="verified_at"/><field name="publication_status"/>
+                <field name="cleanup_status"/><field name="error_summary"/>
+              </list>
+            </field>
           </group>
           <group string="Failure" invisible="state != 'failed'">
             <field name="failed_stage"/>
@@ -74,6 +112,12 @@
             <field name="config_id"/>
             <field name="requested_by_id"/>
             <field name="error_code"/>
+          <filter name="verified" string="Offsite Verified" domain="[('remote_verification_status','=','offsite_verified')]"/>
+          <filter name="remote_failed" string="Remote Failed" domain="[('remote_verification_status','=','remote_failed')]"/>
+          <filter name="pending" string="Pending Transfer" domain="[('remote_verification_status','in',['queued','active'])]"/>
+          <filter name="uncertain" string="Publication Uncertain" domain="[('remote_verification_status','=','publication_uncertain')]"/>
+          <filter name="verification" string="Verification Failed" domain="[('latest_attempt_id.failed_stage','=','verifying')]"/>
+          <separator/>
           <filter name="queued" string="queued" domain="[('state','=','queued')]"/>
           <filter name="local_verified" string="local verified" domain="[('state','=','local_verified')]"/>
           <filter name="failed" string="failed" domain="[('state','=','failed')]"/>
@@ -102,16 +146,22 @@
       <field name="model">gt.backup.config</field>
       <field name="arch" type="xml">
         <form delete="0">
-          <header><button name="action_request" type="object" string="Queue Backup" class="btn-primary" invisible="not active or not backup_enabled" confirm="Queue a backup of all companies in this database?"/></header>
+          <header><button name="action_test" string="Queue SFTP Test" type="object" invisible="destination_type != 'sftp' or not active"/><button name="action_request" type="object" string="Queue Backup" class="btn-primary" invisible="not active or not backup_enabled" confirm="Queue a backup of all companies in this database?"/></header>
           <sheet>
-            <p>Includes every company. A server operator must process queued requests. Offsite transfer is unavailable.</p>
+            <p>Includes every company. A server operator must process queued requests. A connection test does not verify a backup. SFTP protects data in transit only.</p>
             <group>
             <field name="name"/>
             <field name="active"/>
             <field name="destination_type"/>
+            <field name="destination_reference" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
             <field name="backup_enabled"/>
             <field name="last_run_id"/>
+            <field name="last_local"/><field name="last_offsite"/>
             <field name="notes"/>
+            </group>
+            <group string="Connection test" invisible="destination_type != 'sftp'">
+              <field name="test_status"/><field name="test_date" readonly="1"/>
+              <field name="test_reference" readonly="1"/><field name="test_revision" readonly="1"/>
             </group>
           </sheet>
         </form>
