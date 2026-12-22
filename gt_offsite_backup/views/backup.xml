@@ -25,7 +25,7 @@
       <field name="model">gt.backup.run</field>
       <field name="arch" type="xml">
         <list create="0" edit="0" delete="0">
-            <field name="requested_at"/>
+            <field name="trigger_type"/><field name="scheduled_at"/><field name="local_availability"/><field name="remote_availability"/><field name="next_retry_at"/><field name="requested_at"/>
             <field name="config_id"/>
             <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
             <field name="duration_seconds"/>
@@ -49,7 +49,7 @@
             <field name="run_uuid"/>
             <field name="database_name"/>
             <field name="requested_by_id"/>
-            <field name="trigger_type"/>
+            <field name="trigger_type"/><field name="scheduled_at"/><field name="automatic_attempts"/><field name="next_retry_at"/><field name="retry_exhausted"/>
             <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
           </group><group string="Timing">
             <field name="requested_at"/>
@@ -74,6 +74,7 @@
             <field name="unverifiable_file_count"/>
             <field name="attachments_verified"/>
           </group></group>
+          <group string="Artifact lifecycle"><field name="local_availability"/><field name="local_observed"/><field name="local_intent"/><field name="remote_availability"/><field name="remote_observed"/><field name="remote_intent"/><field name="retention_note"/></group>
           <group string="Independent checks">
             <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
             <field name="requirement_met"/>
@@ -119,13 +120,21 @@
             <field name="config_id"/>
             <field name="requested_by_id"/>
             <field name="error_code"/>
+          <filter name="scheduled_backups" string="Scheduled Backups" domain="[('trigger_type','!=','manual')]"/>
+          <filter name="manual_backups" string="Manual Backups" domain="[('trigger_type','=','manual')]"/>
+          <filter name="missed_schedules" string="Missed Schedules" domain="[('trigger_type','=','catch_up')]"/>
+          <filter name="retry_pending" string="Retry Pending" domain="[('next_retry_at','!=',False)]"/>
+          <filter name="missing_artifacts" string="Missing Artifacts" domain="['|',('local_availability','=','missing'),('remote_availability','=','missing')]"/>
+          <filter name="retention_deleted" string="Retention Deleted" domain="['|',('local_availability','=','deleted_by_retention'),('remote_availability','=','deleted_by_retention')]"/>
+          <filter name="overdue_protection" string="Overdue Protection" domain="[('config_id.overdue_hours','>',0)]"/>
+          <filter name="critical_failures" string="Critical Failures" domain="[('config_id.backup_health_state','=','Critical')]"/>
           <filter name="verified" string="Offsite Verified" domain="[('remote_verification_status','=','offsite_verified')]"/>
           <filter name="remote_failed" string="Remote Failed" domain="[('remote_verification_status','=','remote_failed')]"/>
           <filter name="pending" string="Pending Transfer" domain="[('remote_verification_status','in',['queued','active'])]"/>
           <filter name="uncertain" string="Publication Uncertain" domain="[('remote_verification_status','=','publication_uncertain')]"/>
           <filter name="verification" string="Verification Failed" domain="[('latest_attempt_id.failed_stage','=','verifying')]"/>
           <separator/>
-          <filter name="queued" string="queued" domain="[('state','=','queued')]"/>
+          <filter name="queued" string="Pending Execution" domain="[('state','=','queued')]"/>
           <filter name="local_verified" string="local verified" domain="[('state','=','local_verified')]"/>
           <filter name="failed" string="failed" domain="[('state','=','failed')]"/>
         </search>
@@ -144,7 +153,7 @@
             <field name="name"/>
             <field name="backup_enabled"/>
             <field name="destination_type"/>
-            <field name="last_run_id"/>
+            <field name="last_run_id"/><field name="backup_health_state" widget="badge" readonly="1" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
         </list>
       </field>
     </record>
@@ -162,11 +171,15 @@
             <field name="destination_type"/>
             <field name="destination_reference" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
             <field name="backup_enabled"/>
-            <field name="last_run_id"/>
+            <field name="last_run_id"/><field name="backup_health_state" widget="badge" readonly="1" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
             <field name="last_local"/><field name="last_offsite"/>
             <field name="notes"/>
             </group>
-            <group string="Connection test" invisible="destination_type != 'sftp'">
+            <notebook><page string="Scheduling · UTC"><group><field name="schedule_enabled"/><field name="schedule_frequency"/><field name="schedule_hour"/><field name="schedule_minute"/><field name="schedule_weekday"/><field name="automatic_retry_enabled"/><field name="maximum_retry_attempts"/><field name="next_scheduled_at" readonly="1"/><field name="last_scheduled_at" readonly="1"/><field name="missed_schedule_count" readonly="1"/><field name="deferred_since" readonly="1"/><field name="runner_seen" readonly="1"/></group><p>Disable scheduling for manual requests only. Occurrences are shown in your user timezone.</p></page>
+<page string="Retention"><group><field name="retention_enabled"/><field name="local_retention_days"/><field name="local_minimum_verified_copies"/><field name="remote_retention_days"/><field name="remote_minimum_verified_copies"/></group><button name="action_preview" type="object" string="Preview retention" invisible="not backup_enabled"/></page>
+<page string="Notifications"><group><field name="notification_enabled"/><field name="notify_on_failure"/><field name="notify_on_overdue"/><field name="notify_on_recovery"/><field name="mail_status" readonly="1"/><field name="incident" readonly="1"/></group><field name="notification_user_ids" widget="many2many_tags" options="{&quot;no_create&quot;: True}"/></page>
+<page string="Protection"><group><field name="maximum_backup_age_hours"/><field name="minimum_free_space_bytes"/><field name="protection_snapshot" readonly="1"/><field name="age_hours" readonly="1"/><field name="overdue_hours" readonly="1"/><field name="operations" readonly="1"/><field name="evaluated_at" readonly="1"/><field name="storage_warning" readonly="1"/><field name="storage_checked" readonly="1"/><field name="total_bytes" readonly="1"/><field name="used_bytes" readonly="1"/><field name="free_bytes" readonly="1"/><field name="managed_bytes" readonly="1"/><field name="latest_bytes" readonly="1"/></group><p>Remote capacity unknown. Snapshot age applies when a qualifying snapshot exists. Availability reflects the last observation.</p></page>
+</notebook><group string="Connection test" invisible="destination_type != 'sftp'">
               <field name="test_status"/><field name="test_date" readonly="1"/>
               <field name="test_reference" readonly="1"/><field name="test_revision" readonly="1"/>
             </group>
@@ -193,4 +206,12 @@
     <menuitem id="operations" name="Backup Operations" groups="base.group_system"/>
     <menuitem id="configs" name="Backup Configurations" parent="operations" action="config_action" groups="base.group_system" sequence="1"/>
     <menuitem id="history" name="Backup History" parent="operations" action="run_action" groups="base.group_system" sequence="2"/>
+    <record id="preview_form" model="ir.ui.view">
+        <field name="name">gt.backup.config.estimate</field>
+        <field name="model">gt.backup.config</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form edit="0" create="0" delete="0"><field name="retention_preview" readonly="1"/></form>
+        </field>
+    </record>
 </odoo>

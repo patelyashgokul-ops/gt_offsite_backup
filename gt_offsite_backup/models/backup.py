@@ -245,7 +245,8 @@ class BackupRun(models.Model):
         if state in ("failed", "local_verified"):
             values = dict(values, queue_slot=False)
         if state == "local_verified":
-            values.update(local_availability="available", local_observed=fields.Datetime.now())
+            values.update(retention_due=self.config_id.retention_enabled and not self.destination_reference,
+                          local_availability="available", local_observed=fields.Datetime.now())
         super(BackupRun, self.sudo()).write(dict(values, state=state))
 
         if state == "local_verified" and self.destination_reference:

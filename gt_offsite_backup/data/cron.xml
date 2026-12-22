@@ -1,0 +1,12 @@
+<odoo noupdate="1">
+    <record id="cron_monitor" model="ir.cron">
+        <field name="name">Backup schedule and protection checks</field>
+        <field name="model_id" ref="model_gt_backup_config"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_monitor()</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="False"/>
+    </record>
+</odoo>

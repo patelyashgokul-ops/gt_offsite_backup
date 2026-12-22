@@ -1,0 +1,183 @@
+"""One candidate per tier per successful generation. Never enumerate directories."""
+import time
+from contextlib import nullcontext
+from datetime import timedelta
+
+from odoo import fields, models
+
+from .backup import admin
+from .transfer import local
+from ..services import engine, files, sftp_transport as ssh
+
+ORDER = "snapshot_started_at desc, id desc"
+
+
+class Policy(models.Model):
+    _inherit = "gt.backup.config"
+
+    retention_preview = fields.Text(compute="_preview")
+
+    def _plan(self, tier, now):
+        remote = tier == "remote"
+        domain = self._scope(remote) + [(tier + "_availability", "=", "available"),
+                                       ("state", "=", "local_verified"),
+                                       ("snapshot_started_at", "!=", False)]
+        if remote:
+            domain += [("remote_verification_status", "=", "offsite_verified")]
+        runs = self.env["gt.backup.run"]
+        count = self[tier + "_minimum_verified_copies"]
+        keep = runs.search(domain, order=ORDER, limit=count)
+        cutoff = now - timedelta(days=self[tier + "_retention_days"])
+        eligible = domain + [("id", "not in", keep.ids), ("snapshot_started_at", "<", cutoff),
+                             ("next_retry_at", "=", False), "|", ("destination_reference", "=", False),
+                             ("remote_verification_status", "=", "offsite_verified")]
+        return domain, keep, eligible, cutoff
+
+    def _preview(self):
+        admin(self.env)
+        now = fields.Datetime.now()
+        runs = self.env["gt.backup.run"]
+        for cfg in self:
+            lines = ["Estimates only. Execution checks ownership, availability and content again."]
+            for tier in cfg._tiers():
+                domain, keep, eligible, cutoff = cfg._plan(tier, now)
+                total = runs.search_count(domain)
+                count = runs.search_count(eligible)
+                size = runs._read_group(eligible, [], ["archive_size_bytes:sum"])[0][0] or 0
+                lines.append(f"{tier} {cfg.destination_reference if tier == 'remote' else 'server root'}"
+                             f" | verified {total}, protected {total-count}, eligible {count}, {size:.0f} bytes")
+                for run in runs.search(domain, order=ORDER, limit=100):
+                    reason = ("minimum copies" if run in keep else
+                              "within age limit" if run.snapshot_started_at >= cutoff else
+                              "transfer hold" if not run.requirement_met or run.next_retry_at else
+                              "eligible by age and copy count")
+                    lines.append(f"{run.run_uuid} | {(now-run.snapshot_started_at).days} days | verified | {reason}")
+                if total > 100:
+                    lines.append("Showing newest 100.")
+            cfg.retention_preview = "\n".join(lines)
+
+    def _tiers(self):
+        return ("local", "remote") if self.destination_type == "sftp" else ("local",)
+
+    def action_preview(self):
+        admin(self.env)
+        self.check_access("read")
+        self._authorized()
+        return {"type": "ir.actions.act_window", "res_model": self._name, "res_id": self.id,
+                "views": [(self.env.ref("gt_offsite_backup.preview_form").id, "form")],
+                "target": "new", "name": "Retention estimate"}
+
+    def _retain(self, trigger, tier, lock, now):
+        admin(self.env)
+        self._authorized()
+        runs = self.env["gt.backup.run"]
+        if (not self.retention_enabled or tier not in self._tiers() or not trigger.retention_due
+                or not trigger.requirement_met or trigger != runs.search(self._scope(), limit=1)
+                or bool(trigger.destination_reference) != (self.destination_type == "sftp")
+                or (trigger.destination_reference and trigger.destination_revision != self._profile().revision)):
+            return
+        _, keep, eligible, _ = self._plan(tier, now)
+        candidate = runs.search(eligible, order="snapshot_started_at, id", limit=1)
+        if not candidate or len(keep) < self[tier + "_minimum_verified_copies"]:
+            return
+        remote = tier == "remote"
+        profile = self._profile() if remote else None
+        target = candidate
+        intent = False
+
+        def guard():
+            lock.execute("SELECT 1")
+            candidate._bound_root()
+            self._authorized()
+            if profile:
+                candidate.latest_attempt_id._destination()
+
+        try:
+            session = ssh.session(profile, time.monotonic() + profile.deadline) if remote else nullcontext()
+            with session as fs:
+                for target in keep | candidate:
+                    target._verify_copy(tier, fs)
+                guard()
+                candidate._observe(tier, "deletion_pending", "Replacement set and candidate verified")
+                self.env.cr.commit()
+                intent = True
+                guard()
+                _, protected, renewed, _ = self._plan(tier, now)
+                if (protected.ids != keep.ids or not self.retention_enabled
+                        or candidate[tier + "_availability"] != "deletion_pending"
+                        or not candidate.requirement_met or candidate.next_retry_at
+                        or trigger != runs.search(self._scope(), limit=1)):
+                    raise files.Failure("HOLD")
+                if remote:
+                    path = candidate._verify_copy(tier, fs)
+                    guard()
+                    fs.remove(path)
+                    ssh.require(ssh.metadata(fs, path) is None, "DELETE_FAILED")
+                else:
+                    path = candidate._bound_root() / candidate.archive_name
+                    files.remove_verified(path, candidate.archive_size_bytes, candidate.archive_sha256,
+                                          engine.digest, guard)
+                    try:
+                        path.lstat()
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        raise files.Failure("DELETE_FAILED")
+            candidate._observe(tier, "deleted_by_retention", "Removal confirmed")
+        except Exception as exc:
+            code = getattr(exc, "code", "")
+            if intent:
+                candidate._observe(tier, "deletion_uncertain", "Recheck required")
+            elif code in ("LOCAL_ARTIFACT_MISSING", "REMOTE_MISSING"):
+                target._observe(tier, "missing", "Absent before deletion")
+            elif code in ("LOCAL_ARTIFACT_CHANGED", "REMOTE_CHECKSUM_MISMATCH", "REMOTE_SIZE_MISMATCH"):
+                target._observe(tier, "invalid", "Integrity check failed")
+            else:
+                candidate._observe(tier, "deletion_failed", "Verification unavailable. Deletion blocked.")
+
+
+class Observation(models.Model):
+    _inherit = "gt.backup.run"
+
+    def _observe(self, tier, state, note):
+        now = fields.Datetime.now()
+        values = {tier + "_availability": state, tier + "_observed": now,
+                  "retention_note": tier + " — " + note}
+        if state == "deletion_pending":
+            values[tier + "_intent"] = now
+        self._remote(**values)
+
+    def _verify_copy(self, tier, fs):
+        self._bound_root()
+        if tier == "local":
+            with local(self):
+                return
+        attempt = self.latest_attempt_id
+        profile = attempt._destination()
+        path, _ = ssh.names(profile, self.run_uuid, attempt.attempt_uuid)
+        ssh.require(self.remote_verification_status == attempt.state == "offsite_verified"
+                    and attempt.remote_artifact_identifier == self.archive_name == self.run_uuid + ".zip"
+                    and attempt.remote_sha256 == self.archive_sha256
+                    and attempt.remote_size_bytes == self.archive_size_bytes)
+        ssh.require(ssh.metadata(fs, path) is not None, "REMOTE_MISSING")
+        ssh.verify(fs, path, (self.archive_size_bytes, self.archive_sha256), {})
+        return path
+
+    def _reconcile_delete(self, tier):
+        self.config_id._authorized()
+        self._bound_root()
+        try:
+            if tier == "remote":
+                p = self.latest_attempt_id._destination()
+                with ssh.session(p, time.monotonic() + p.deadline) as fs:
+                    self._verify_copy(tier, fs)
+            else:
+                self._verify_copy(tier, None)
+        except Exception as exc:
+            if getattr(exc, "code", "") in ("LOCAL_ARTIFACT_MISSING", "REMOTE_MISSING"):
+                self._observe(tier, "missing", "Absent after interruption. Cause unconfirmed.")
+            else:
+                self._observe(tier, "deletion_uncertain", "Unable to confirm outcome")
+        else:
+            self._observe(tier, "deletion_failed", "Copy still present")
+
