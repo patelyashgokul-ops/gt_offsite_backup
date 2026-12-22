@@ -60,6 +60,10 @@ def destination(db):
     return root
 
 
+def binding(db, root):
+    return hashlib.sha256(repr((db, str(root), os.getenv("GT_DEPLOYMENT"))).encode()).hexdigest()
+
+
 def references(conn, stats):
     result = {}
     with conn.cursor(name="backup_files") as cur:
@@ -198,17 +202,34 @@ def execute(registry, uid, run_id):
             current._transition(new, stats)
         stage = new
 
-    # Claim once. A second worker targeting the same UUID must never mark
-    # the original worker's run failed.
-    with registry.cursor() as cr:
-        cr.execute("SELECT state FROM gt_backup_run WHERE id=%s FOR UPDATE", (run_id,))
-        if cr.fetchone() != ("queued",):
-            return False
-        run = api.Environment(cr, uid, {})["gt.backup.run"].browse(run_id)
-        db, filename = cr.dbname, run.run_uuid + ".zip"
-        run._transition("running", stats)
+    db = registry.db_name
+    conn = psycopg2.connect(**sql_db.connection_info_for(db)[1], connect_timeout=15)
+    claimed = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_try_advisory_lock(%s)", (LOCK,))
+            owned = cur.fetchone()[0]
+        conn.rollback()
+        # Claim once. A second worker targeting the same UUID must never mark
+        # the original worker's run failed.
+        with registry.cursor() as cr:
+            cr.execute("SELECT state FROM gt_backup_run WHERE id=%s FOR UPDATE", (run_id,))
+            if cr.fetchone() != ("queued",):
+                return False
+            run = api.Environment(cr, uid, {})["gt.backup.run"].browse(run_id)
+            db, filename = cr.dbname, run.run_uuid + ".zip"
+            run._transition("running", stats)
+            if not owned:
+                run._transition("failed", dict(error_code="CONCURRENT_BACKUP", failed_stage="running",
+                                               finished_at=fields.Datetime.now(),
+                                               error_summary=MESSAGES["CONCURRENT_BACKUP"],
+                                               local_verification_status="failed"))
+                return False
+        claimed = True
+    finally:
+        if not claimed:
+            conn.close()
     stage = "running"
-    conn = None
     fallback = "CONFIGURATION_ERROR"
     try:
         with registry.cursor() as cr:
@@ -218,8 +239,12 @@ def execute(registry, uid, run_id):
                 raise Failure("CONFIGURATION_ERROR")
             if not run.requested_by_id.active or not run.requested_by_id.has_group("base.group_system"):
                 raise Failure("AUTHORIZATION_ERROR")
-            root = run.config_id._eligible()
-            if bool(run.destination_reference) != (run.config_id.destination_type == "sftp"):
+            root = run._bound_root()
+            if run.trigger_type != "manual":
+                run.config_id._authorized()
+            if run.config_id._capacity(root)["storage_warning"]:
+                raise Failure("INSUFFICIENT_DISK_SPACE")
+            if run.destination_reference != run.config_id.destination_reference or bool(run.destination_reference) != (run.config_id.destination_type == "sftp"):
                 raise Failure("CONFIGURATION_ERROR")
             if run.destination_reference:
                 run.config_id._profile(run.destination_revision)
@@ -230,13 +255,6 @@ def execute(registry, uid, run_id):
                     or any(getattr(attachment, method).__module__ != "odoo.addons.base.models.ir_attachment"
                            for method in ("_file_read", "_file_write", "_file_fname"))):
                 raise Failure("FILESTORE_UNSUPPORTED")
-        fallback = "ENVIRONMENT_ERROR"
-        conn = psycopg2.connect(**sql_db.connection_info_for(db)[1], connect_timeout=15)
-        with conn.cursor() as cur:
-            cur.execute("SELECT pg_try_advisory_lock(%s)", (LOCK,))
-            if not cur.fetchone()[0]:
-                raise Failure("CONCURRENT_BACKUP")
-        conn.rollback()
         fallback = "SNAPSHOT_FAILED"
         tmp = tempfile.TemporaryDirectory(dir=root, prefix=".partial-")
         try:
@@ -256,6 +274,8 @@ def execute(registry, uid, run_id):
                 os.fsync(stream.fileno())
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
+            if destination(db) != root:
+                raise Failure("CONFIGURATION_ERROR")
             os.link(path, root / filename)  # Same volume, atomic, no replacement.
         finally:
             try:

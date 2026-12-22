@@ -14,12 +14,12 @@ from ..services.files import Failure, source
 
 
 @contextmanager
-def execution_lock(db):
+def execution_lock(db, key=engine.LOCK):
     conn = psycopg2.connect(**sql_db.connection_info_for(db)[1], connect_timeout=15)
     try:
         conn.autocommit = True
         with conn.cursor() as cur:
-            cur.execute("SELECT pg_try_advisory_lock(%s)", (engine.LOCK,))
+            cur.execute("SELECT pg_try_advisory_lock(%s)", (key,))
             if not cur.fetchone()[0]:
                 raise UserError("CONCURRENT_TRANSFER")
             yield cur
@@ -34,7 +34,7 @@ def local(run):
                 and run.dump_completed and run.attachments_verified
                 and str(uuid.UUID(run.run_uuid)) == run.run_uuid
                 and run.archive_name == run.run_uuid + ".zip", "LOCAL_ARTIFACT_INVALID")
-    root = run.config_id._eligible()
+    root = run._bound_root()
     try:
         with source(root / run.archive_name) as src:
             size = os.fstat(src.fileno()).st_size
@@ -232,5 +232,5 @@ class Transfer(models.Model):
                 ssh.require(record.state == stage, "CONCURRENT_TRANSFER")
                 record._update_attempt(state=state, finished_at=now,
                                        duration_seconds=time.monotonic() - start, **evidence)
-                record.run_id._remote(remote_verification_status=state, verified_at=now if success else False)
+                record.run_id._finish_transfer(state, now, evidence.get("error_code"))
             return success

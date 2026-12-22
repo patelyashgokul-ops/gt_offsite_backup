@@ -7,7 +7,7 @@ from ..services import engine, sftp_transport as ssh
 
 
 def admin(env):
-    if not env.user.has_group("base.group_system"):
+    if not env.user.active or not env.user.has_group("base.group_system"):
         raise AccessError("System administration access required.")
 
 
@@ -152,7 +152,7 @@ class BackupRun(models.Model):
     run_uuid = fields.Char(required=True, copy=False)
     _unique_uuid = models.Constraint("UNIQUE(run_uuid)", "Duplicate backup identifier.")
     database_name = fields.Char(required=True)
-    trigger_type = fields.Selection([("manual", "Manual")], default="manual", required=True)
+    trigger_type = fields.Selection([("manual", "Manual"), ("scheduled", "Scheduled"), ("catch_up", "Catch-up")], default="manual", required=True)
     state = fields.Selection([(s, s.replace("_", " ").title()) for s in STAGES + ["failed"]],
                              required=True, index=True)
     requested_by_id = fields.Many2one("res.users", required=True, ondelete="restrict")
@@ -214,10 +214,21 @@ class BackupRun(models.Model):
         raise AccessError("Backup history is retained.")
 
     @api.model
-    def _enqueue(self, config):
+    def _enqueue(self, config, trigger="manual", occurrence=None):
         admin(self.env)
+        root = config._eligible()
+        self.env.cr.execute("SELECT pg_try_advisory_xact_lock(%s)", (engine.LOCK + 1,))
+        if not self.env.cr.fetchone()[0]:
+            raise UserError("Another queue request is in progress.")
+        busy = self.search([("queue_slot", "=", 1)], limit=1)
+        if busy:
+            if trigger == "manual" and busy.config_id == config:
+                return busy
+            raise UserError("Database backup already pending.")
         p = config._profile() if config.destination_type == "sftp" else None
         return super(BackupRun, self.sudo()).create({
+            "queue_slot": 1, "trigger_type": trigger, "scheduled_at": occurrence,
+            "storage_binding": engine.binding(self.env.cr.dbname, root),
             "destination_reference": p.id if p else False,
             "destination_revision": p.revision if p else False,
             "config_id": config.id, "run_uuid": str(uuid.uuid4()),
@@ -231,6 +242,10 @@ class BackupRun(models.Model):
         if self.state in ("failed", "local_verified") or (
                 state != "failed" and STAGES.index(state) != STAGES.index(self.state) + 1):
             raise UserError("Invalid backup transition.")
+        if state in ("failed", "local_verified"):
+            values = dict(values, queue_slot=False)
+        if state == "local_verified":
+            values.update(local_availability="available", local_observed=fields.Datetime.now())
         super(BackupRun, self.sudo()).write(dict(values, state=state))
 
         if state == "local_verified" and self.destination_reference:
@@ -242,7 +257,7 @@ class BackupRun(models.Model):
 
     def _queue_transfer(self, uid):
         attempt = self.env["gt.backup.transfer.attempt"].with_context({})._new_attempt(self, uid)
-        self._remote(latest_attempt_id=attempt.id, remote_verification_status="queued")
+        self._remote(next_retry_at=False, latest_attempt_id=attempt.id, remote_verification_status="queued")
 
     def action_retry(self):
         admin(self.env)
@@ -256,7 +271,7 @@ class BackupRun(models.Model):
         if self.state != "local_verified" or self.remote_verification_status not in (
                 "remote_failed", "publication_uncertain", "active"):
             raise UserError("Transfer is not eligible for retry.")
-        self.config_id._eligible()
+        self._bound_root()
         self.config_id._profile(self.destination_revision)
         if self.remote_verification_status == "active":
             self.latest_attempt_id._abandon()
