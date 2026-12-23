@@ -29,7 +29,7 @@ class BackupConfig(models.Model):
     test_status = fields.Char(compute="_status")
     last_local = fields.Datetime(compute="_status")
     last_offsite = fields.Datetime(compute="_status")
-    notes = fields.Text()
+    notes = fields.Text(help="Operational notes only. Never enter credentials or key material.")
     last_run_id = fields.Many2one("gt.backup.run", compute="_latest")
 
     def _latest(self):
@@ -69,6 +69,15 @@ class BackupConfig(models.Model):
     def action_test(self):
         admin(self.env)
         self.check_access("write")
+        self.ensure_one()
+        self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE", (self.id,))
+        self.invalidate_recordset()
+        if not self.active or self.test_result == "Queued":
+            raise UserError(self.env._("Activate this configuration or wait for the queued test."))
+        try:
+            engine.destination(self.env.cr.dbname)
+        except Exception:
+            raise UserError(self.env._("Authorize the local backup root and deployment first.")) from None
         p = self._profile()
         self._record_test(test_reference=p.id, test_revision=p.revision, test_result="Queued",
                           test_date=False, test_user_id=self.env.uid)
@@ -82,6 +91,9 @@ class BackupConfig(models.Model):
             return False
         result = "Passed"
         try:
+            engine.destination(self.env.cr.dbname)
+            if not self.active or self.destination_type != "sftp" or self.test_reference != self.destination_reference:
+                raise engine.Failure("CONFIGURATION_ERROR")
             if not self.test_user_id.active or not self.test_user_id.has_group("base.group_system"):
                 raise engine.Failure("AUTHORIZATION_ERROR")
             p = ssh.profile(self.env.cr.dbname, self.destination_reference, self.test_revision)
@@ -131,7 +143,7 @@ class BackupConfig(models.Model):
             raise UserError("Server backup deployment disabled or invalid.") from None
 
     def action_request(self):
-        self._eligible()
+        self._authorized()
         run = self.env["gt.backup.run"].with_context({})._enqueue(self)
         self.invalidate_recordset(["last_run_id"])
         return {"type": "ir.actions.act_window", "res_model": run._name,
@@ -274,6 +286,8 @@ class BackupRun(models.Model):
             raise UserError("Transfer is not eligible for retry.")
         self._bound_root()
         self.config_id._profile(self.destination_revision)
+        if self.destination_reference != self.config_id.destination_reference or not self.destination_revision:
+            raise UserError(self.env._("Review the destination revision before retrying."))
         if self.remote_verification_status == "active":
             self.latest_attempt_id._abandon()
         self._queue_transfer(self.env.uid)

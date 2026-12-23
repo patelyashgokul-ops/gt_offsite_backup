@@ -137,7 +137,11 @@ class Transfer(models.Model):
         self.check_access("read")
         if not self.finished_at or self.cleanup_status not in ("owned", "failed") or self.cleanup_date:
             raise UserError("No confirmed temporary ownership to reconcile.")
-        self._destination()
+        self.run_id._bound_root()
+        try:
+            self._destination()
+        except Failure as exc:
+            raise UserError(exc.code) from None
         self._update_attempt(cleanup_status="queued")
 
     def _cleanup(self):
@@ -147,6 +151,7 @@ class Transfer(models.Model):
             self.env.cr.execute("SELECT id FROM gt_backup_transfer_attempt WHERE id=%s FOR UPDATE",
                                 (self.id,))
             self.invalidate_recordset()
+            self.run_id._bound_root()
             if self.cleanup_status != "queued" or not self.finished_at:
                 return False
             try:

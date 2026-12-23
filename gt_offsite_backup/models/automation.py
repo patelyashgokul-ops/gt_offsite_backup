@@ -21,7 +21,7 @@ SETTINGS = SCHEDULE | FLAGS | {
 }
 AVAILABILITY = [(s, s.replace("_", " ").title()) for s in (
     "available", "missing", "deletion_pending", "deleted_by_retention", "deletion_failed",
-    "deletion_uncertain", "invalid")]
+    "deletion_uncertain", "invalid", "unknown", "unreachable")]
 
 
 def next_slot(now, hour, minute, weekday=None):
@@ -141,6 +141,9 @@ class Automation(models.Model):
                     day = int(cfg.schedule_weekday) if cfg.schedule_frequency == "weekly" else None
                     slot = next_slot(now, cfg.schedule_hour, cfg.schedule_minute, day)
                 values.update(next_scheduled_at=slot, deferred_since=False)
+            if changes & {"destination_type", "destination_reference"} and enabled:
+                values.update(backup_health_state="Not checked", protection_snapshot=False,
+                              age_hours=0, overdue_hours=0, evaluated_at=False, operations=False)
             if values:
                 cfg._record_test(**values)
 
@@ -258,7 +261,7 @@ class Automation(models.Model):
             problems.append(failed.error_code or failed.latest_attempt_id.error_code or "Interrupted")
             if failed.retry_exhausted:
                 problems.append("Retries exhausted")
-        hazards = ["missing", "invalid", "deletion_pending", "deletion_uncertain", "deletion_failed"]
+        hazards = ["unknown", "unreachable", "missing", "invalid", "deletion_pending", "deletion_uncertain", "deletion_failed"]
         if runs.search_count(domain + ["|", "|", ("local_availability", "in", hazards),
                              ("remote_availability", "in", hazards),
                              ("remote_verification_status", "=", "publication_uncertain")], limit=1):
@@ -308,6 +311,7 @@ class Automation(models.Model):
             if not (enabled - prior or (not incident and prior and self.notify_on_recovery)):
                 continue
             self.env["mail.mail"].create({
+                "gt_backup_config_id": self.id, "gt_backup_user_id": user.id,
                 "email_to": tools.email_normalize(user.email),
                 "subject": "[Backup] " + (status if incident else "Protection recovered"),
                 "body_html": f"<p>Configuration #{self.id} ({self.destination_type}) — {status}</p>"

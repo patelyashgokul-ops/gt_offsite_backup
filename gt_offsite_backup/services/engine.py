@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import time
 import zipfile
+import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -50,9 +51,10 @@ def destination(db):
     root = Path(os.getenv("GT_BACKUP_ROOT", ""))
     data = Path(tools.config["data_dir"]).resolve()
     if (not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", db)
+            or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}", os.getenv("GT_DEPLOYMENT", ""))
             or os.getenv("GT_BACKUP_DATABASE") != db or not root.is_absolute()
             or root.resolve(strict=True) != root or not root.is_dir()
-            or root.is_relative_to(data) or "static" in [p.lower() for p in root.parts]
+            or data.is_relative_to(root) or root.is_relative_to(data) or "static" in [p.lower() for p in root.parts]
             or (os.name == "nt" and root.drive.startswith("\\\\"))):
         raise Failure("CONFIGURATION_ERROR")
     if os.name != "nt" and (root.stat().st_uid != os.geteuid() or root.stat().st_mode & 0o077):
@@ -235,11 +237,13 @@ def execute(registry, uid, run_id):
         with registry.cursor() as cr:
             env = api.Environment(cr, uid, {})
             run = env["gt.backup.run"].browse(run_id)
-            if run.database_name != db:
+            if run.database_name != db or str(uuid.UUID(run.run_uuid)) != run.run_uuid:
                 raise Failure("CONFIGURATION_ERROR")
             if not run.requested_by_id.active or not run.requested_by_id.has_group("base.group_system"):
                 raise Failure("AUTHORIZATION_ERROR")
             root = run._bound_root()
+            if run.trigger_type != "manual" and not run.config_id.schedule_enabled:
+                raise Failure("CONFIGURATION_ERROR")
             if run.trigger_type != "manual":
                 run.config_id._authorized()
             if (shutil.disk_usage(root).free < run.config_id.minimum_free_space_bytes
@@ -296,6 +300,10 @@ def execute(registry, uid, run_id):
             except OSError:
                 stats["cleanup_failed"] = True
                 raise
+        with source(root / filename) as published:
+            if (identity(os.fstat(published.fileno())) != identity((root / filename).lstat())
+                    or digest(published) != sha):
+                raise Failure("LOCAL_PUBLICATION_FAILED")
         stats.update(archive_name=filename, archive_size_bytes=size, archive_sha256=sha,
                      local_verification_status="passed", finished_at=fields.Datetime.now(),
                      duration_seconds=time.monotonic() - start)

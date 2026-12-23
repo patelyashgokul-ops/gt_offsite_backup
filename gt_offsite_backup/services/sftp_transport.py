@@ -48,6 +48,8 @@ def private(path):
 
 def server_file(name, secret=False):
     path = Path(name)
+    root = os.getenv("GT_BACKUP_ROOT")
+    require(not root or not path.is_relative_to(Path(root).resolve()))
     require(path.is_absolute() and not path.is_relative_to(Path(tools.config["data_dir"]).resolve())
             and "static" not in [p.lower() for p in path.parts]
             and path.resolve(strict=True) == path)

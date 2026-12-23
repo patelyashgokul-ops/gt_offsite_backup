@@ -3,7 +3,7 @@
     "summary": "Queue and verify local and SFTP backups",
     "description": "Administrator queue for local database and filestore backups with snapshot verification and SFTP readback. A dedicated server worker is required.",
     "author": "Golok Technology",
-    "version": "20.0.3.0.0",
+    "version": "20.0.4.0.0",
     "category": "Administration",
     "license": "OPL-1",
     "price": 49.0,
