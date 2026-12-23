@@ -1,105 +1,118 @@
 <odoo>
-    <record id="attempt_form" model="ir.ui.view">
-      <field name="name">gt.backup.transfer.attempt.form</field>
-      <field name="model">gt.backup.transfer.attempt</field>
-      <field name="arch" type="xml">
-        <form create="0" edit="0" delete="0">
-          <header><button name="action_queue_cleanup" type="object" string="Queue Temporary File Cleanup" invisible="not finished_at or cleanup_status not in ('owned','failed')"/></header>
-          <sheet><group><group string="Transfer">
-            <field name="run_id"/><field name="attempt_number"/><field name="attempt_uuid"/>
-            <field name="requested_by_id"/><field name="started_at"/><field name="finished_at"/>
-            <field name="duration_seconds"/><field name="state" widget="badge"/>
-            <field name="failed_stage"/><field name="error_code"/><field name="error_summary"/>
-          </group><group string="Integrity and publication">
-            <field name="remote_artifact_identifier"/><field name="uploaded_size_bytes"/><field name="uploaded_sha256"/>
-            <field name="remote_size_bytes"/><field name="read_bytes"/><field name="remote_sha256"/>
-            <field name="upload_status"/><field name="verification_status"/>
-            <field name="verification_method"/><field name="verified_at"/><field name="cleanup_error"/>
-            <field name="publication_status"/><field name="cleanup_status"/><field name="cleanup_date"/>
-          </group></group></sheet>
-        </form>
-      </field>
-    </record>
-    <record id="run_list" model="ir.ui.view">
-      <field name="name">gt.backup.run.list</field>
-      <field name="model">gt.backup.run</field>
-      <field name="arch" type="xml">
-        <list create="0" edit="0" delete="0">
-            <field name="trigger_type"/><field name="scheduled_at"/><field name="local_availability"/><field name="remote_availability"/><field name="next_retry_at"/><field name="requested_at"/>
-            <field name="config_id"/>
-            <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
-            <field name="duration_seconds"/>
-            <field name="archive_size_bytes"/>
-            <field name="local_verification_status"/>
-            <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
-            <field name="requirement_met"/>
-            <field name="error_code"/>
-        </list>
-      </field>
-    </record>
-    <record id="run_form" model="ir.ui.view">
-      <field name="name">gt.backup.run.form</field>
-      <field name="model">gt.backup.run</field>
-      <field name="arch" type="xml">
-        <form create="0" edit="0" delete="0">
-          <header><button type="object" name="action_retry" string="Retry Offsite Transfer" invisible="remote_verification_status not in ('remote_failed','publication_uncertain','active')" confirm="Queue another attempt? Active work is protected by a database lock."/></header>
-          <sheet>
-          <group><group string="Request">
-            <field name="config_id"/>
-            <field name="run_uuid"/>
-            <field name="database_name"/>
-            <field name="requested_by_id"/>
-            <field name="trigger_type"/><field name="scheduled_at"/><field name="automatic_attempts"/><field name="next_retry_at"/><field name="retry_exhausted"/>
-            <field name="state" widget="badge" string="Local state" decoration-danger="state == 'failed'"/>
-          </group><group string="Timing">
-            <field name="requested_at"/>
-            <field name="started_at"/>
-            <field name="snapshot_started_at"/>
-            <field name="finished_at"/>
-            <field name="duration_seconds"/>
-          </group></group>
-          <group><group string="Local archive">
-            <field name="archive_name"/>
-            <field name="archive_size_bytes"/>
-            <field name="archive_sha256"/>
-            <field name="database_dump_size_bytes"/>
-            <field name="dump_completed"/>
-            <field name="archive_integrity_status"/>
-            <field name="local_verification_status"/>
-          </group><group string="Attachment coverage">
-            <field name="attachment_reference_count"/>
-            <field name="unique_filestore_file_count"/>
-            <field name="missing_file_count"/>
-            <field name="corrupted_file_count"/>
-            <field name="unverifiable_file_count"/>
-            <field name="attachments_verified"/>
-          </group></group>
-          <group string="Artifact lifecycle"><field name="local_availability"/><field name="local_observed"/><field name="local_intent"/><field name="remote_availability"/><field name="remote_observed"/><field name="remote_intent"/><field name="retention_note"/><field name="recovery_note"/></group>
-          <group string="Independent checks">
-            <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
-            <field name="requirement_met"/>
-            <field name="restore_status"/>
-            <field name="destination_reference"/>
-            <field name="destination_revision"/>
-            <field name="verified_at"/>
-            <field name="attempt_count" invisible="not destination_reference"/>
-            <field name="remote_size_bytes" invisible="not destination_reference"/>
-            <field name="remote_sha256" invisible="not destination_reference"/>
-            <field name="transfer_seconds" invisible="not destination_reference"/>
-            <field name="transfer_error" invisible="not transfer_error"/>
-            <field name="latest_attempt_id" string="Latest transfer"/>
+  <record id="attempt_list" model="ir.ui.view">
+    <field name="name">gt.backup.transfer.attempt.list</field>
+    <field name="model">gt.backup.transfer.attempt</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="attempt_number"/>
+        <field name="started_at"/>
+        <field name="state" widget="badge"/>
+        <field name="upload_status"/>
+        <field name="verification_status"/>
+        <field name="publication_status"/>
+        <field name="error_summary"/>
+      </list>
+    </field>
+  </record>
+  <record id="attempt_form" model="ir.ui.view">
+    <field name="name">gt.backup.transfer.attempt.form</field>
+    <field name="model">gt.backup.transfer.attempt</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <header>
+          <button name="action_queue_cleanup" type="object" string="Queue Temporary File Cleanup" invisible="not finished_at or cleanup_status not in ('owned','failed')"/>
+        </header>
+        <sheet>
+          <group>
+            <group string="Transfer">
+              <field name="run_id"/>
+              <field name="attempt_number"/>
+              <field name="attempt_uuid" class="text-break"/>
+              <field name="requested_by_id"/>
+              <field name="started_at"/>
+              <field name="finished_at"/>
+              <field name="duration_seconds"/>
+              <field name="state" widget="badge"/>
+              <field name="failed_stage"/>
+              <field name="error_code"/>
+              <field name="error_summary"/>
+            </group>
+            <group string="Integrity and publication">
+              <field name="remote_artifact_identifier" class="text-break"/>
+              <field name="uploaded_size_bytes"/>
+              <field name="uploaded_sha256" class="text-break"/>
+              <field name="remote_size_bytes"/>
+              <field name="read_bytes"/>
+              <field name="remote_sha256" class="text-break"/>
+              <field name="upload_status"/>
+              <field name="verification_status"/>
+              <field name="verification_method"/>
+              <field name="verified_at"/>
+              <field name="cleanup_error"/>
+              <field name="publication_status"/>
+              <field name="cleanup_status"/>
+              <field name="cleanup_date"/>
+            </group>
           </group>
-          <group string="Transfer history" invisible="not destination_reference">
-            <field name="attempt_ids" nolabel="1" colspan="2">
-              <list create="0" edit="0" delete="0">
-                <field name="attempt_number"/><field name="started_at"/><field name="finished_at"/>
-                <field name="state" widget="badge"/><field name="duration_seconds"/>
-                <field name="remote_size_bytes"/><field name="remote_sha256" optional="hide"/>
-                <field name="upload_status"/><field name="verification_status"/>
-                <field name="verified_at"/><field name="publication_status"/>
-                <field name="cleanup_status"/><field name="error_summary"/>
-              </list>
-            </field>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="run_list" model="ir.ui.view">
+    <field name="name">gt.backup.run.list</field>
+    <field name="model">gt.backup.run</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+<field name="run_uuid" string="Backup ID" optional="show"/><field name="config_id" string="Configuration"/>
+<field name="trigger_type" string="Trigger"/><field name="snapshot_started_at" string="Snapshot"/>
+<field name="state" widget="badge" string="Local execution" decoration-danger="state == 'failed'"/>
+<field name="local_verification_status" optional="hide"/><field name="local_availability" string="Local copy" optional="show"/>
+<field name="remote_verification_status" widget="badge" string="Transfer" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
+<field name="remote_availability" string="Remote copy" optional="show"/>
+<field name="archive_size_bytes" string="ZIP bytes" optional="hide"/><field name="duration_seconds" optional="hide"/>
+<field name="attempt_count" optional="hide"/><field name="automatic_attempts" optional="hide"/><field name="next_retry_at" optional="hide"/>
+<field name="error_summary" optional="hide"/><field name="transfer_error" optional="hide"/><field name="requested_at" optional="hide"/>
+</list>
+    </field>
+  </record>
+  <record id="run_form" model="ir.ui.view">
+    <field name="name">gt.backup.run.form</field>
+    <field name="model">gt.backup.run</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <header>
+          <button type="object" name="action_retry" string="Retry Offsite Transfer" invisible="not can_retry" confirm="Queue another attempt? Active work is protected by a database lock."/>
+          <field name="can_retry" invisible="1"/>
+          <field name="state" widget="statusbar" statusbar_visible="queued,running,local_verified"/>
+        </header>
+        <sheet>
+          <div class="oe_button_box" name="button_box">
+            <button name="action_attempts" type="object" class="oe_stat_button" icon="fa-exchange" invisible="not attempt_count">
+              <field name="attempt_count" widget="statinfo" string="Transfers"/>
+            </button>
+          </div>
+          <group>
+            <group string="Execution">
+              <field name="config_id"/>
+              <field name="run_uuid" string="Backup ID" class="text-break"/>
+              <field name="database_name"/>
+              <field name="requested_by_id"/>
+              <field name="trigger_type"/>
+              <field name="scheduled_at"/>
+              <field name="automatic_attempts" invisible="not destination_reference"/>
+              <field name="next_retry_at" invisible="not destination_reference"/>
+              <field name="retry_exhausted" invisible="not destination_reference"/>
+            </group>
+            <group string="Timing">
+              <field name="requested_at"/>
+              <field name="started_at"/>
+              <field name="snapshot_started_at"/>
+              <field name="finished_at"/>
+              <field name="duration_seconds"/>
+              <field name="restore_status"/>
+              <field name="requirement_met" string="Verified at completion"/>
+              <field name="remote_verification_status" widget="badge" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
+            </group>
           </group>
           <group string="Failure" invisible="state != 'failed'">
             <field name="failed_stage"/>
@@ -107,111 +120,272 @@
             <field name="error_summary"/>
             <field name="cleanup_failed"/>
           </group>
-          </sheet>
-        </form>
-      </field>
-    </record>
-    <record id="run_search" model="ir.ui.view">
-      <field name="name">gt.backup.run.search</field>
-      <field name="model">gt.backup.run</field>
-      <field name="arch" type="xml">
-        <search>
-            <field name="run_uuid"/>
-            <field name="config_id"/>
-            <field name="requested_by_id"/>
-            <field name="error_code"/>
-          <filter name="scheduled_backups" string="Scheduled Backups" domain="[('trigger_type','!=','manual')]"/>
-          <filter name="manual_backups" string="Manual Backups" domain="[('trigger_type','=','manual')]"/>
-          <filter name="missed_schedules" string="Missed Schedules" domain="[('trigger_type','=','catch_up')]"/>
-          <filter name="retry_pending" string="Retry Pending" domain="[('next_retry_at','!=',False)]"/>
-          <filter name="missing_artifacts" string="Missing Artifacts" domain="['|',('local_availability','=','missing'),('remote_availability','=','missing')]"/>
-          <filter name="retention_deleted" string="Retention Deleted" domain="['|',('local_availability','=','deleted_by_retention'),('remote_availability','=','deleted_by_retention')]"/>
-          <filter name="overdue_protection" string="Overdue Protection" domain="[('config_id.overdue_hours','>',0)]"/>
-          <filter name="critical_failures" string="Critical Failures" domain="[('config_id.backup_health_state','=','Critical')]"/>
-          <filter name="verified" string="Offsite Verified" domain="[('remote_verification_status','=','offsite_verified')]"/>
-          <filter name="remote_failed" string="Remote Failed" domain="[('remote_verification_status','=','remote_failed')]"/>
-          <filter name="pending" string="Pending Transfer" domain="[('remote_verification_status','in',['queued','active'])]"/>
-          <filter name="uncertain" string="Publication Uncertain" domain="[('remote_verification_status','=','publication_uncertain')]"/>
-          <filter name="verification" string="Verification Failed" domain="[('latest_attempt_id.failed_stage','=','verifying')]"/>
-          <separator/>
-          <filter name="queued" string="Pending Execution" domain="[('state','=','queued')]"/>
-          <filter name="local_verified" string="local verified" domain="[('state','=','local_verified')]"/>
-          <filter name="failed" string="failed" domain="[('state','=','failed')]"/>
-        </search>
-      </field>
-    </record>
-    <record id="run_action" model="ir.actions.act_window">
-      <field name="name">Backup History</field>
-      <field name="res_model">gt.backup.run</field>
-      <field name="view_mode">list,form</field>
-    </record>
-    <record id="config_list" model="ir.ui.view">
-      <field name="name">gt.backup.config.list</field>
-      <field name="model">gt.backup.config</field>
-      <field name="arch" type="xml">
-        <list>
-            <field name="name"/>
-            <field name="backup_enabled"/>
-            <field name="destination_type"/>
-            <field name="last_run_id"/><field name="backup_health_state" widget="badge" readonly="1" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
-        </list>
-      </field>
-    </record>
-    <record id="config_form" model="ir.ui.view">
-      <field name="name">gt.backup.config.form</field>
-      <field name="model">gt.backup.config</field>
-      <field name="arch" type="xml">
-        <form delete="0">
-          <header><button name="action_test" string="Queue SFTP Test" type="object" invisible="destination_type != 'sftp' or not active"/><button name="action_request" type="object" string="Queue Backup" class="btn-primary" invisible="not active or not backup_enabled" confirm="Queue a backup of all companies in this database?"/></header>
-          <sheet>
-            <p>Includes every company. A server operator must process queued requests. A connection test does not verify a backup. SFTP protects data in transit only.</p>
-            <group>
-            <field name="name"/>
-            <field name="active"/>
-            <field name="destination_type"/>
-            <field name="destination_reference" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
-            <field name="backup_enabled"/>
-            <field name="last_run_id"/><field name="backup_health_state" widget="badge" readonly="1" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
-            <field name="last_local"/><field name="last_offsite"/>
-            <field name="notes"/>
-            </group>
-            <notebook><page string="Scheduling - UTC"><group><field name="schedule_enabled"/><field name="schedule_frequency"/><field name="schedule_hour"/><field name="schedule_minute"/><field name="schedule_weekday"/><field name="automatic_retry_enabled"/><field name="maximum_retry_attempts"/><field name="next_scheduled_at" readonly="1"/><field name="last_scheduled_at" readonly="1"/><field name="missed_schedule_count" readonly="1"/><field name="deferred_since" readonly="1"/><field name="runner_seen" readonly="1"/></group><p>Disable scheduling for manual requests only. Occurrences are shown in your user timezone.</p></page>
-<page string="Retention"><group><field name="retention_enabled"/><field name="local_retention_days"/><field name="local_minimum_verified_copies"/><field name="remote_retention_days"/><field name="remote_minimum_verified_copies"/></group><button name="action_preview" type="object" string="Preview retention" invisible="not backup_enabled"/></page>
-<page string="Notifications"><group><field name="notification_enabled"/><field name="notify_on_failure"/><field name="notify_on_overdue"/><field name="notify_on_recovery"/><field name="mail_status" readonly="1"/><field name="incident" readonly="1"/></group><field name="notification_user_ids" widget="many2many_tags" options="{&quot;no_create&quot;: True}"/></page>
-<page string="Protection"><group><field name="maximum_backup_age_hours"/><field name="minimum_free_space_bytes"/><field name="protection_snapshot" readonly="1"/><field name="age_hours" readonly="1"/><field name="overdue_hours" readonly="1"/><field name="operations" readonly="1"/><field name="evaluated_at" readonly="1"/><field name="storage_warning" readonly="1"/><field name="storage_checked" readonly="1"/><field name="total_bytes" readonly="1"/><field name="used_bytes" readonly="1"/><field name="free_bytes" readonly="1"/><field name="managed_bytes" readonly="1"/><field name="latest_bytes" readonly="1"/></group><p>Remote capacity unknown. Snapshot age applies when a qualifying snapshot exists. Availability reflects the last observation.</p></page>
-</notebook><group string="Connection test" invisible="destination_type != 'sftp'">
-              <field name="test_status"/><field name="test_date" readonly="1"/>
-              <field name="test_reference" readonly="1"/><field name="test_revision" readonly="1"/>
-            </group>
-          </sheet>
-        </form>
-      </field>
-    </record>
-    <record id="config_search" model="ir.ui.view">
-      <field name="name">gt.backup.config.search</field>
-      <field name="model">gt.backup.config</field>
-      <field name="arch" type="xml">
-        <search>
-            <field name="name"/>
-          <filter name="enabled" string="enabled" domain="[('backup_enabled','=',True)]"/>
-          <filter name="archived" string="archived" domain="[('active','=',False)]"/>
-        </search>
-      </field>
-    </record>
-    <record id="config_action" model="ir.actions.act_window">
-      <field name="name">Backup Configurations</field>
-      <field name="res_model">gt.backup.config</field>
-      <field name="view_mode">list,form</field>
-    </record>
-    <menuitem id="operations" name="Backup Operations" groups="base.group_system"/>
-    <menuitem id="configs" name="Backup Configurations" parent="operations" action="config_action" groups="base.group_system" sequence="1"/>
-    <menuitem id="history" name="Backup History" parent="operations" action="run_action" groups="base.group_system" sequence="2"/>
-    <record id="preview_form" model="ir.ui.view">
-        <field name="name">gt.backup.config.estimate</field>
-        <field name="model">gt.backup.config</field>
-        <field name="priority">90</field>
-        <field name="arch" type="xml">
-            <form edit="0" create="0" delete="0"><field name="retention_preview" readonly="1"/></form>
-        </field>
-    </record>
+          <notebook>
+            <page string="Database and files">
+              <group>
+                <group string="Local archive">
+                  <field name="archive_name" class="text-break"/>
+                  <field name="archive_size_bytes"/>
+                  <field name="archive_sha256" class="text-break"/>
+                  <field name="database_dump_size_bytes"/>
+                  <field name="dump_completed"/>
+                  <field name="archive_integrity_status" string="ZIP structure and CRC"/>
+                  <field name="local_verification_status" string="Local ZIP and SHA-256"/>
+                </group>
+                <group string="Attachment coverage">
+                  <field name="attachment_reference_count"/>
+                  <field name="unique_filestore_file_count"/>
+                  <field name="missing_file_count"/>
+                  <field name="corrupted_file_count"/>
+                  <field name="unverifiable_file_count"/>
+                  <field name="attachments_verified" string="All required checksums verified"/>
+                </group>
+              </group>
+              <p>A snapshot timestamp records capture. ZIP verification checks the exact member set and reads every member to validate CRC and content. Failure counts stop at the first error.</p>
+            </page>
+            <page string="Offsite transfer" invisible="not destination_reference">
+              <group string="Latest attempt">
+                <field name="destination_reference"/>
+                <field name="destination_revision" class="text-break"/>
+                <field name="verified_at"/>
+                <field name="attempt_count" invisible="not destination_reference"/>
+                <field name="remote_size_bytes" invisible="not destination_reference"/>
+                <field name="remote_sha256" invisible="not destination_reference" class="text-break"/>
+                <field name="transfer_seconds" invisible="not destination_reference"/>
+                <field name="transfer_error" invisible="not transfer_error"/>
+                <field name="latest_attempt_id" string="Latest transfer"/>
+                <field name="upload_result"/>
+                <field name="readback_result" string="Independent SHA-256"/>
+                <field name="publication_result"/>
+              </group>
+              <group string="Transfer history" invisible="not destination_reference">
+                <field name="attempt_ids" nolabel="1" colspan="2">
+                  <list create="0" edit="0" delete="0">
+                    <field name="attempt_number"/>
+                    <field name="started_at"/>
+                    <field name="finished_at"/>
+                    <field name="state" widget="badge"/>
+                    <field name="duration_seconds"/>
+                    <field name="remote_size_bytes"/>
+                    <field name="remote_sha256" optional="hide" class="text-break"/>
+                    <field name="upload_status"/>
+                    <field name="verification_status"/>
+                    <field name="verified_at"/>
+                    <field name="publication_status"/>
+                    <field name="cleanup_status"/>
+                    <field name="error_summary"/>
+                  </list>
+                </field>
+              </group>
+            </page>
+            <page string="Availability and retention">
+              <group string="Artifact lifecycle">
+                <field name="local_availability"/>
+                <field name="local_observed"/>
+                <field name="local_intent"/>
+                <field name="remote_availability"/>
+                <field name="remote_observed"/>
+                <field name="remote_intent"/>
+                <field name="retention_note"/>
+                <field name="recovery_note"/>
+              </group>
+              <p>Availability records the last observation. A size match cannot confirm current content. Restore status stays Not tested until recovery is independently established outside this application.</p>
+            </page>
+          </notebook>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="run_search" model="ir.ui.view">
+    <field name="name">gt.backup.run.search</field>
+    <field name="model">gt.backup.run</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="run_uuid"/>
+        <field name="config_id"/>
+        <field name="requested_by_id"/>
+        <field name="error_code"/>
+        <filter name="scheduled_backups" string="Scheduled Backups" domain="[('trigger_type','=','scheduled')]"/>
+        <filter name="manual_backups" string="Manual Backups" domain="[('trigger_type','=','manual')]"/>
+        <filter name="missed_schedules" string="Catch-up" domain="[('trigger_type','=','catch_up')]"/>
+        <filter name="retry_pending" string="Retry Pending" domain="[('next_retry_at','!=',False)]"/>
+        <filter name="missing_artifacts" string="Missing Artifacts" domain="['|',('local_availability','=','missing'),('remote_availability','=','missing')]"/>
+        <filter name="retention_deleted" string="Retention Deleted" domain="['|',('local_availability','=','deleted_by_retention'),('remote_availability','=','deleted_by_retention')]"/>
+        <filter name="overdue_protection" string="Overdue Protection" domain="[('config_id.overdue_hours','&gt;',0)]"/>
+        <filter name="critical_failures" string="Critical Failures" domain="[('config_id.backup_health_state','=','Critical')]"/>
+        <filter name="verified" string="Offsite Verified" domain="[('remote_verification_status','=','offsite_verified')]"/>
+        <filter name="remote_failed" string="Remote Failed" domain="[('remote_verification_status','=','remote_failed')]"/>
+        <filter name="pending" string="Pending Transfer" domain="[('remote_verification_status','in',['queued','active'])]"/>
+        <filter name="uncertain" string="Publication Uncertain" domain="[('remote_verification_status','=','publication_uncertain')]"/>
+        <filter name="verification" string="Verification Failed" domain="[('latest_attempt_id.failed_stage','=','verifying')]"/>
+        <separator/>
+        <filter name="queued" string="Pending Execution" domain="[('state','=','queued')]"/>
+        <filter name="local_verified" string="local verified" domain="[('state','=','local_verified')]"/>
+        <filter name="failed" string="failed" domain="[('state','=','failed')]"/>
+        <separator/>
+        <filter name="running" string="Running" domain="[('state', 'in', ['running', 'dumping', 'collecting_files', 'verifying'])]"/>
+        <group>
+          <filter name="group_config_id" string="Configuration" context="{'group_by': 'config_id'}"/>
+          <filter name="group_state" string="Execution" context="{'group_by': 'state'}"/>
+          <filter name="group_trigger_type" string="Trigger" context="{'group_by': 'trigger_type'}"/>
+          <filter name="group_remote_verification_status" string="Offsite verification" context="{'group_by': 'remote_verification_status'}"/>
+          <filter name="group_snapshot_started_at" string="Backup day" context="{'group_by': 'snapshot_started_at:day'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="run_action" model="ir.actions.act_window">
+    <field name="name">Backup History</field>
+    <field name="res_model">gt.backup.run</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">No backup requests yet</p>
+      <p>Enable a configuration and request a manual backup. Return here to check execution and verification.</p>
+    </field>
+  </record>
+  <record id="config_list" model="ir.ui.view">
+    <field name="name">gt.backup.config.list</field>
+    <field name="model">gt.backup.config</field>
+    <field name="arch" type="xml">
+      <list delete="0">
+<field name="name"/><field name="backup_enabled" string="Enabled"/><field name="destination_type" string="Destination"/>
+<field name="backup_health_state" string="Last health" widget="badge" decoration-warning="backup_health_state == 'Warning'" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
+<field name="deployment" optional="show"/><field name="protection_snapshot" optional="show"/><field name="next_scheduled_at" optional="show"/>
+<field name="last_local" optional="hide"/><field name="last_offsite" optional="hide"/><field name="operations" optional="hide"/>
+</list>
+    </field>
+  </record>
+  <record id="config_form" model="ir.ui.view">
+    <field name="name">gt.backup.config.form</field>
+    <field name="model">gt.backup.config</field>
+    <field name="arch" type="xml">
+      <form delete="0" duplicate="0">
+<header>
+<button name="action_request" type="object" string="Request Manual Backup" class="btn-primary" invisible="not active or not backup_enabled or not authorized_now" confirm="Queue a snapshot of every company in this database?"/>
+<button name="action_test" string="Queue SFTP Test" type="object" invisible="destination_type != 'sftp' or not active or not authorized_now or test_status == 'Queued'"/>
+<button name="action_preview" type="object" string="Preview Retention" invisible="not active or not backup_enabled or not authorized_now"/>
+</header>
+<sheet>
+<div class="oe_button_box" name="button_box">
+<button name="action_history" type="object" class="oe_stat_button" icon="fa-history" invisible="not id"><field name="run_count" widget="statinfo" string="Backups"/></button>
+</div>
+<widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+<div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Nightly database backup"/></h1></div>
+<field name="authorized_now" invisible="1"/>
+<div role="alert" class="alert alert-warning" invisible="authorized_now">Ask the server operator to set GT_DEPLOYMENT, GT_BACKUP_DATABASE and GT_BACKUP_ROOT. For SFTP, enter the approved profile ID. Review changed bindings before re-enabling automation.</div>
+<p invisible="backup_enabled">This covers all companies. Enable backups and save to request your first snapshot. A server operator must run the background worker.</p>
+<group><group string="Deployment">
+<field name="active" invisible="1"/>
+<field name="deployment" string="Server authorization"/>
+<field name="destination_type" string="Destination"/>
+<field name="destination_reference" string="SFTP profile ID" placeholder="Approved ID only" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
+<field name="backup_enabled" string="Enable backups"/>
+</group><group string="Protection at last evaluation">
+<field name="backup_health_state" readonly="1" widget="badge" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-warning="backup_health_state == 'Warning'" decoration-success="backup_health_state == 'Healthy'"/>
+<field name="evaluated_at" readonly="1"/>
+<field name="operations" readonly="1" string="Warnings and activity"/>
+<field name="last_run_id" string="Latest request"/>
+</group></group>
+<notebook>
+<page string="Protection">
+<group><group string="Recovery point">
+<field name="maximum_backup_age_hours" string="Maximum age (hours)"/>
+<field name="protection_snapshot" readonly="1" string="Qualifying snapshot"/>
+<field name="age_hours" readonly="1" invisible="not protection_snapshot" string="Age at evaluation (hours)"/>
+<field name="overdue_hours" readonly="1" invisible="not evaluated_at"/>
+<field name="last_local" string="Last local verification"/>
+<field name="last_offsite" string="Last offsite verification"/>
+</group>
+<group string="Last known availability" invisible="not backup_enabled or not authorized_now">
+<field name="local_copies" string="Verified local copies"/>
+<field name="remote_copies" string="Verified offsite copies" invisible="destination_type != 'sftp'"/>
+<field name="pending_transfers"/>
+<field name="unresolved_failures" string="Failures since last qualifying run"/>
+<field name="latest_retention"/>
+</group></group>
+<p>Healthy means the last evaluation found no protection warnings. Open Backup History for individual observations. Checksum verification does not test recovery. Restore a downloaded copy on an isolated server and compare records and attachments.</p>
+<field name="notes" placeholder="Operational notes only. Keep credentials on the server."/>
+</page>
+<page string="Schedule (UTC)">
+<group><group string="Timing"><field name="schedule_enabled"/>
+<field name="schedule_frequency" invisible="not schedule_enabled"/>
+<field name="schedule_weekday" invisible="not schedule_enabled or schedule_frequency != 'weekly'"/>
+<field name="schedule_hour" invisible="not schedule_enabled"/>
+<field name="schedule_minute" invisible="not schedule_enabled"/></group>
+<group string="Dispatcher"><field name="runner_seen" readonly="1" string="Last worker heartbeat"/>
+<field name="next_scheduled_at" readonly="1"/><field name="last_scheduled_at" readonly="1"/>
+<field name="missed_schedule_count" readonly="1"/><field name="deferred_since" readonly="1"/></group></group>
+<p>Leave scheduling off for manual requests. Enable the dispatcher scheduled action after a successful trial. Enter UTC hours and minutes. Odoo displays occurrence timestamps in your own timezone.</p>
+</page>
+<page string="Storage"><group><group string="Approved local storage">
+<field name="minimum_free_space_bytes" string="Reserve (bytes)"/>
+<field name="storage_checked" readonly="1"/><field name="storage_warning" readonly="1" invisible="not storage_warning"/>
+</group><group string="Capacity in bytes" invisible="not storage_checked">
+<field name="free_bytes" readonly="1"/><field name="total_bytes" readonly="1"/><field name="used_bytes" readonly="1"/><field name="managed_bytes" readonly="1"/><field name="latest_bytes" readonly="1" invisible="not latest_bytes" string="Latest available ZIP"/></group></group>
+<p>GT_BACKUP_ROOT is managed on the server. Capacity is unknown until checked. Allow room for staging and the final ZIP. Remote free space is unknown.</p></page>
+<page string="SFTP" invisible="destination_type != 'sftp'">
+<p>Save the approved ID and queue a connection test. Refresh after the worker runs. Then request a backup and check for Offsite Verified in history.</p>
+<group><group string="Connection test"><field name="test_status"/><field name="test_date" readonly="1"/><field name="test_reference" readonly="1"/><field name="test_revision" readonly="1" class="text-break"/></group>
+<group string="Transient network failures"><field name="automatic_retry_enabled"/><field name="maximum_retry_attempts" invisible="not automatic_retry_enabled"/></group></group></page>
+<page string="Retention">
+<p>Preview before enabling. After a qualifying backup the worker rechecks protected copies and can remove one older ZIP per tier. Keep multiple recovery points.</p>
+<group><field name="retention_enabled" string="Enable automatic removal"/></group>
+<group><group string="Local"><field name="local_retention_days"/><field name="local_minimum_verified_copies"/></group>
+<group string="Offsite" invisible="destination_type != 'sftp'"><field name="remote_retention_days"/><field name="remote_minimum_verified_copies"/></group></group></page>
+<page string="Notifications"><p>Select active Settings administrators with one email address each. Configure outbound mail separately.</p>
+<group><group string="Alert recipients"><field name="notification_enabled"/><field name="notification_user_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+<field name="notify_on_failure" invisible="not notification_enabled"/><field name="notify_on_overdue" invisible="not notification_enabled"/><field name="notify_on_recovery" invisible="not notification_enabled"/></group>
+<group string="Latest incident"><field name="incident" readonly="1"/><field name="mail_status" string="Queue result" readonly="1"/><field name="last_delivery" string="Last mail state"/></group></group></page>
+</notebook></sheet></form>
+    </field>
+  </record>
+  <record id="config_search" model="ir.ui.view">
+    <field name="name">gt.backup.config.search</field>
+    <field name="model">gt.backup.config</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <filter name="enabled" string="enabled" domain="[('backup_enabled','=',True)]"/>
+        <filter name="archived" string="archived" domain="[('active','=',False)]"/>
+        <separator/>
+        <filter name="disabled" string="Disabled" domain="[('backup_enabled', '=', False)]"/>
+        <separator/>
+        <filter name="local_only" string="Local Only" domain="[('destination_type', '=', 'local')]"/>
+        <separator/>
+        <filter name="offsite_enabled" string="Offsite Enabled" domain="[('destination_type', '=', 'sftp')]"/>
+        <separator/>
+        <filter name="healthy" string="Healthy" domain="[('backup_health_state', '=', 'Healthy')]"/>
+        <separator/>
+        <filter name="warning" string="Warning" domain="[('backup_health_state', '=', 'Warning')]"/>
+        <separator/>
+        <filter name="critical" string="Critical" domain="[('backup_health_state', '=', 'Critical')]"/>
+        <separator/>
+        <filter name="overdue" string="Overdue" domain="[('overdue_hours', '&gt;', 0)]"/>
+        <separator/>
+        <filter name="configuration_required" string="Configuration Required" domain="[('backup_health_state', 'in', ['Unavailable', 'Disabled', 'Not checked'])]"/>
+      </search>
+    </field>
+  </record>
+  <record id="config_action" model="ir.actions.act_window">
+    <field name="name">Backup Configurations</field>
+    <field name="res_model">gt.backup.config</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Create your first backup configuration</p>
+      <p>Ask your operator to authorize local storage and start the worker. Backups include every company. Automatic scheduling and removal start disabled.</p>
+    </field>
+  </record>
+  <menuitem id="operations" name="Backup Operations" groups="base.group_system"/>
+  <menuitem id="configs" name="Backup Configurations" parent="operations" action="config_action" groups="base.group_system" sequence="1"/>
+  <menuitem id="history" name="Backup History" parent="operations" action="run_action" groups="base.group_system" sequence="2"/>
+  <record id="preview_form" model="ir.ui.view">
+    <field name="name">gt.backup.config.estimate</field>
+    <field name="model">gt.backup.config</field>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <form edit="0" create="0" delete="0">
+        <field name="retention_preview" readonly="1"/>
+      </form>
+    </field>
+  </record>
 </odoo>
