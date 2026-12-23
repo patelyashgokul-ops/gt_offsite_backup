@@ -1,7 +1,11 @@
 """One candidate per tier per successful generation. Never enumerate directories."""
 import time
+import os
+import uuid
 from contextlib import nullcontext
-from datetime import timedelta
+from datetime import time
+import os
+import uuiddelta
 
 from odoo import fields, models
 
@@ -50,15 +54,27 @@ class Policy(models.Model):
                 size = runs._read_group(eligible, [], ["archive_size_bytes:sum"])[0][0] or 0
                 lines.append(f"{tier} {cfg.destination_reference if tier == 'remote' else 'server root'}"
                              f" | verified {total}, protected {total-count}, eligible {count}, {size:.0f} bytes")
-                page = runs.search(domain, order=ORDER, limit=100)
+                page = runs.search(self._scope() + [("state", "=", "local_verified"),
+                                   ("snapshot_started_at", "!=", False)], order=ORDER, limit=100)
+                if tier == "remote":
+                    page = page.filtered("destination_reference")
                 deletable = runs.search(eligible + [("id", "in", page.ids)])
                 for run in page:
-                    reason = ("minimum copies" if run in keep else
+                    state = run[tier + "_availability"] or "unknown"
+                    verified = run.remote_verification_status == "offsite_verified" if tier == "remote" else True
+                    reason = ("unresolved publication" if run.remote_verification_status == "publication_uncertain" else
+                              "pending transfer" if run.next_retry_at or run.remote_verification_status in ("active", "queued") else
+                              "destination changed" if tier == "remote" and run.destination_revision != cfg._profile().revision else
+                              "missing replacement evidence" if len(keep) < cfg[tier + "_minimum_verified_copies"] else
+                              "minimum copies" if run in keep else
                               "within age limit" if run.snapshot_started_at >= cutoff else
                               "transfer or recovery hold" if run not in deletable else
                               "eligible by age and copy count")
-                    lines.append(f"{run.run_uuid} | {(now-run.snapshot_started_at).days} days | verified | {reason}")
-                if total > 100:
+                    reclaim = int(run.archive_size_bytes) if run in deletable else 0
+                    lines.append(f"{run.run_uuid} · {run.snapshot_started_at} UTC · {(now-run.snapshot_started_at).days} days"
+                                 f" · {'verified' if verified else 'unverified'} · {state} · "
+                                 f"{'eligible' if run in deletable else 'protected'} ({reason}) · {reclaim} bytes")
+                if len(page) == 100:
                     lines.append("Showing newest 100.")
             cfg.retention_preview = "\n".join(lines)
 
@@ -164,6 +180,45 @@ class Observation(models.Model):
         if state == "deletion_pending":
             values[tier + "_intent"] = now
         self._remote(**values)
+
+    def _check_availability(self, tier):
+        """Observe metadata only. Never clear known damage or a deletion hold."""
+        admin(self.env)
+        self.ensure_one()
+        field = tier + "_availability"
+        if self[field] not in ("available", "unknown", "unreachable"):
+            return
+        state = "unknown"
+        connecting = False
+        try:
+            root = self._bound_root()
+            self.config_id._authorized()
+            ssh.require(self.state == "local_verified" and self.local_verification_status == "passed"
+                        and self.archive_name == str(uuid.UUID(self.run_uuid)) + ".zip")
+            if tier == "local":
+                with files.source(root / self.archive_name) as stream:
+                    size = os.fstat(stream.fileno()).st_size
+            else:
+                attempt = self.latest_attempt_id
+                p = attempt._destination()
+                ssh.require(attempt.state == self.remote_verification_status == "offsite_verified"
+                            and attempt.remote_artifact_identifier == self.archive_name)
+                path, _ = ssh.names(p, self.run_uuid, attempt.attempt_uuid)
+                connecting = True
+                with ssh.session(p, time.monotonic() + min(30, p.deadline)) as fs:
+                    meta = ssh.metadata(fs, path)
+                    ssh.require(meta is not None, "REMOTE_MISSING")
+                    size = meta.st_size
+            if size is not None:
+                state = "available" if size == self.archive_size_bytes else "invalid"
+        except Exception as exc:
+            code = getattr(exc, "code", "")
+            if code in ("REMOTE_MISSING", "ATTACHMENT_FILE_MISSING"):
+                state = "missing"
+            elif code in ("SSH_CONNECTION_FAILED", "REMOTE_TRANSFER_TIMEOUT") or (
+                    connecting and isinstance(exc, (EOFError, ConnectionError))):
+                state = "unreachable"
+        self._remote(**{field: state, tier + "_observed": fields.Datetime.now()})
 
     def _verify_copy(self, tier, fs):
         self._bound_root()

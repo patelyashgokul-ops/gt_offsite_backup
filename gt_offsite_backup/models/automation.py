@@ -141,7 +141,7 @@ class Automation(models.Model):
                     day = int(cfg.schedule_weekday) if cfg.schedule_frequency == "weekly" else None
                     slot = next_slot(now, cfg.schedule_hour, cfg.schedule_minute, day)
                 values.update(next_scheduled_at=slot, deferred_since=False)
-            if changes & {"destination_type", "destination_reference"} and enabled:
+            if changes != SETTINGS and changes & {"destination_type", "destination_reference"} and enabled:
                 values.update(backup_health_state="Not checked", protection_snapshot=False,
                               age_hours=0, overdue_hours=0, evaluated_at=False, operations=False)
             if values:

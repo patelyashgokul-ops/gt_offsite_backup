@@ -1,5 +1,6 @@
 """Private entry point for a supervised single-database Odoo shell."""
 import os
+from datetime import timedelta
 import re
 import uuid
 
@@ -92,6 +93,10 @@ class Worker(models.Model):
             cr.rollback()  # Start a fresh repeatable-read snapshot after acquiring ownership.
             for cfg in configs.search([("backup_enabled", "=", True)], order="runner_seen asc nulls first, id", limit=24):
                 cfg._record_test(runner_seen=now)
+            probe = configs.search([("test_result", "=", "Queued")], order="write_date, id", limit=1)
+            if probe:
+                probe._execute_test()
+                cr.commit()
             recovered = self.search(scope + ["|", ("state", "in", STAGES[1:-1]),
                                            ("remote_verification_status", "=", "active")], limit=4)
             for run in recovered:
@@ -121,6 +126,13 @@ class Worker(models.Model):
                     due._remote(next_retry_at=False, retention_note="Retry blocked. Review deployment.")
                 cr.commit()
 
+        cleanup = self.env["gt.backup.transfer.attempt"].search([
+            ("cleanup_status", "=", "queued"), ("run_id.database_name", "=", cr.dbname),
+            ("run_id.storage_binding", "=", scope[0][2]), ("run_id.config_id.backup_enabled", "=", True),
+            ("run_id.config_id.active", "=", True)], order="id", limit=1)
+        if cleanup:
+            cleanup._cleanup()
+            cr.commit()
         job = self.search(scope + [("state", "=", "queued")], order="id", limit=1)
         if job:
             cr.commit()
@@ -142,7 +154,19 @@ class Worker(models.Model):
                     cr.commit()
                 trigger._remote(retention_due=False)
                 cr.commit()
+            for tier in ("local", "remote"):
+                observed = tier + "_observed"
+                item = self.search(scope + [("config_id.active", "=", True), ("config_id.backup_enabled", "=", True),
+                    (tier + "_availability", "in", ["available", "unknown", "unreachable"]),
+                    "|", (observed, "=", False), (observed, "<=", now - timedelta(hours=6))],
+                    order=observed + " asc nulls first, id", limit=1)
+                if item:
+                    item._check_availability(tier)
+                    recovered |= item
+                    cr.commit()
         for cfg in (job | transfer | trigger | recovered).mapped("config_id"):
+            if not cfg.active or not cfg.backup_enabled:
+                continue
             cfg._monitor(fields.Datetime.now())
             cr.commit()
 
