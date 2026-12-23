@@ -182,6 +182,8 @@ class BackupRun(models.Model):
     missing_file_count = fields.Integer()
     corrupted_file_count = fields.Integer()
     unverifiable_file_count = fields.Integer()
+    references_captured = fields.Boolean(string="Snapshot references captured")
+    collection_verified = fields.Boolean(string="All referenced files matched")
     dump_completed = fields.Boolean()
     attachments_verified = fields.Boolean()
     archive_integrity_status = fields.Selection(STATUS, default="pending")

@@ -19,7 +19,7 @@ SETTINGS = SCHEDULE | FLAGS | {
     "remote_minimum_verified_copies", "maximum_retry_attempts", "notification_user_ids",
     "notify_on_failure", "notify_on_recovery", "notify_on_overdue", "minimum_free_space_bytes",
 }
-AVAILABILITY = [(s, {"invalid": "Changed", "available": "Available at last check", "unreachable": "Destination unreachable"}.get(s, s.replace("_", " ").title())) for s in (
+AVAILABILITY = [(s, {"invalid": "Changed", "unreachable": "Unreachable"}.get(s, s.replace("_", " ").title())) for s in (
     "available", "missing", "deletion_pending", "deleted_by_retention", "deletion_failed",
     "deletion_uncertain", "invalid", "unknown", "unreachable")]
 

@@ -35,7 +35,7 @@ class Overview(models.Model):
         admin(self.env)
         if operator not in ("in", "not in", "=", "!="):
             return NotImplemented
-        choices = value if isinstance(value, (tuple, list, set, frozenset)) else [value]
+        choices = value if operator in ("in", "not in") else [value]
         ids = self.search([]).filtered(lambda cfg: cfg.authorized_now in choices).ids
         return [("id", "not in" if operator in ("!=", "not in") else "in", ids)]
 
@@ -84,6 +84,19 @@ class Overview(models.Model):
 
 class RunOverview(models.Model):
     _inherit = "gt.backup.run"
+
+    reference_check = fields.Selection([("passed", "Passed"), ("unknown", "Not confirmed")], compute="_coverage")
+    collection_check = fields.Selection([("passed", "Passed"), ("unknown", "Not confirmed"),
+                                         ("failed", "Failed")], compute="_coverage")
+
+    @api.depends("references_captured", "collection_verified", "attachments_verified",
+                 "missing_file_count", "corrupted_file_count", "unverifiable_file_count")
+    def _coverage(self):
+        for run in self:
+            run.reference_check = "passed" if run.references_captured or run.attachments_verified else "unknown"
+            failed = run.missing_file_count or run.corrupted_file_count or run.unverifiable_file_count
+            run.collection_check = ("failed" if failed else "passed"
+                                    if run.collection_verified or run.attachments_verified else "unknown")
 
     upload_result = fields.Char(related="latest_attempt_id.upload_status")
     publication_result = fields.Char(related="latest_attempt_id.publication_status")

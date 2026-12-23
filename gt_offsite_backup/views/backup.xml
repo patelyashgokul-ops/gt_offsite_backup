@@ -43,7 +43,7 @@
               <field name="uploaded_sha256" class="text-break"/>
               <field name="remote_size_bytes"/>
               <field name="read_bytes"/>
-              <field name="remote_sha256" class="text-break"/>
+              <field name="remote_sha256" string="Remote SHA-256" class="text-break"/>
               <field name="upload_status"/>
               <field name="verification_status"/>
               <field name="verification_method"/>
@@ -93,15 +93,15 @@
           </div>
           <group>
             <group string="Execution">
-              <field name="config_id"/>
+              <field name="config_id" string="Configuration"/>
               <field name="run_uuid" string="Backup ID" class="text-break"/>
               <field name="database_name"/>
               <field name="requested_by_id"/>
               <field name="trigger_type"/>
-              <field name="scheduled_at"/>
+              <field name="scheduled_at" invisible="not scheduled_at"/>
               <field name="automatic_attempts" invisible="not destination_reference"/>
-              <field name="next_retry_at" invisible="not destination_reference"/>
-              <field name="retry_exhausted" invisible="not destination_reference"/>
+              <field name="next_retry_at" invisible="not next_retry_at"/>
+              <field name="retry_exhausted" invisible="not retry_exhausted"/>
             </group>
             <group string="Timing">
               <field name="requested_at"/>
@@ -126,14 +126,16 @@
                 <group string="Local archive">
                   <field name="archive_name" class="text-break"/>
                   <field name="archive_size_bytes"/>
-                  <field name="archive_sha256" class="text-break"/>
+                  <field name="archive_sha256" string="Archive SHA-256" class="text-break"/>
                   <field name="database_dump_size_bytes"/>
                   <field name="dump_completed"/>
                   <field name="archive_integrity_status" string="ZIP structure and CRC"/>
                   <field name="local_verification_status" string="Local ZIP and SHA-256"/>
                 </group>
                 <group string="Attachment coverage">
-                  <field name="attachment_reference_count"/>
+                  <field name="reference_check" string="Snapshot reference capture"/>
+<field name="collection_check" string="File completeness and checksums"/>
+<field name="attachment_reference_count"/>
                   <field name="unique_filestore_file_count"/>
                   <field name="missing_file_count"/>
                   <field name="corrupted_file_count"/>
@@ -202,7 +204,7 @@
     <field name="arch" type="xml">
       <search>
         <field name="run_uuid"/>
-        <field name="config_id"/>
+        <field name="config_id" string="Configuration"/>
         <field name="requested_by_id"/>
         <field name="error_code"/>
         <filter name="scheduled_backups" string="Scheduled Backups" domain="[('trigger_type','=','scheduled')]"/>

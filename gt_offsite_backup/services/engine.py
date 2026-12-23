@@ -184,6 +184,7 @@ def capture(conn, db, sql, stats, advance):
         if manifest["odoo_dump"] != "1" or not manifest["modules"].get("base"):
             raise Failure("SNAPSHOT_FAILED")
         refs = references(conn, stats)
+        stats["references_captured"] = True
         advance("dumping")
         dump(db, snapshot, conn.server_version, sql)
         stats.update(database_dump_size_bytes=sql.stat().st_size, dump_completed=True)
@@ -270,6 +271,7 @@ def execute(registry, uid, run_id):
             advance("collecting_files")
             fallback = "ARCHIVE_CREATION_FAILED"
             signature = pack(path, sql, manifest, refs, store)
+            stats["collection_verified"] = True
             stats["staging"].update(sql=identity(sql.lstat()), sql_hash=signature)
             advance("verifying")
             fallback = "ARCHIVE_VERIFICATION_FAILED"
