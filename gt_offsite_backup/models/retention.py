@@ -3,9 +3,7 @@ import time
 import os
 import uuid
 from contextlib import nullcontext
-from datetime import time
-import os
-import uuiddelta
+from datetime import timedelta
 
 from odoo import fields, models
 
@@ -253,4 +251,5 @@ class Observation(models.Model):
                 self._observe(tier, "deletion_uncertain", "Unable to confirm outcome")
         else:
             self._observe(tier, "deletion_failed", "Copy still present")
+
 
