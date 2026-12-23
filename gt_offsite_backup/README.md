@@ -208,6 +208,7 @@ streaming limits content buffering. Metadata scales with unique files up to
 | CONFIGURATION_ERROR or DEPLOYMENT_NOT_AUTHORIZED | Verify database, root, service identity, deployment and enabled policy. Fence clones before changing anything. |
 | ENVIRONMENT_ERROR, SNAPSHOT_FAILED, DATABASE_DUMP_FAILED or DUMP_TIMEOUT | Check direct connectivity, client major version, database privileges, server logs and resource limits. |
 | ATTACHMENT_FILE_MISSING or ATTACHMENT_CHECKSUM_MISMATCH | Preserve earlier backups. Repair the referenced file from a trusted source and run again. |
+| LOCAL_STORAGE_DENIED | Check service account access to the private staging volume. |
 | INSUFFICIENT_DISK_SPACE | Add capacity. Check staging and reserve before retrying. |
 | SSH_HOST_KEY_UNKNOWN or SSH_HOST_KEY_CHANGED | Stop and verify with the storage administrator. Never bypass host checks. |
 | SSH_AUTHENTICATION_FAILED or SSH_KEY_UNAVAILABLE | Verify key ACL, public fingerprint and account authorization. |

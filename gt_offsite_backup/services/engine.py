@@ -42,6 +42,7 @@ MESSAGES = {
     "UNSAFE_FILE_PATH": "An attachment path or file type was rejected.",
     "ARCHIVE_CREATION_FAILED": "Failed to collect files or write ZIP.",
     "ARCHIVE_VERIFICATION_FAILED": "Archive structure or contents failed validation.",
+    "LOCAL_STORAGE_DENIED": "Check service account permissions on the approved staging directory.",
     "LOCAL_PUBLICATION_FAILED": "Unable to publish the verified local archive.",
     "INTERRUPTED": "Worker interrupted before completion.",
 }
@@ -316,6 +317,8 @@ def execute(registry, uid, run_id):
         code = fallback
         if isinstance(exc, Failure):
             code = exc.code
+        elif isinstance(exc, PermissionError) and fallback != "LOCAL_PUBLICATION_FAILED":
+            code = "LOCAL_STORAGE_DENIED"
         elif isinstance(exc, AccessError):
             code = "AUTHORIZATION_ERROR"
         elif isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)):
