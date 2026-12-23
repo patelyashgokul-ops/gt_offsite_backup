@@ -284,7 +284,8 @@ def execute(registry, uid, run_id):
             if destination(db) != root:
                 raise Failure("CONFIGURATION_ERROR")
             # Durable proof before no-replace publication. The final path alone is insufficient.
-            stats["staging"].update(part=identity(path.lstat()), size=size, sha=sha)
+            part_id = identity(path.lstat())
+            stats["staging"].update(part=part_id, size=size, sha=sha)
             with registry.cursor() as cr:
                 current = api.Environment(cr, uid, {})["gt.backup.run"].browse(run_id)
                 if current.state != "verifying":
@@ -301,7 +302,7 @@ def execute(registry, uid, run_id):
                 stats["cleanup_failed"] = True
                 raise
         with source(root / filename) as published:
-            if (identity(os.fstat(published.fileno())) != identity((root / filename).lstat())
+            if (identity(os.fstat(published.fileno())) != part_id
                     or digest(published) != sha):
                 raise Failure("LOCAL_PUBLICATION_FAILED")
         stats.update(archive_name=filename, archive_size_bytes=size, archive_sha256=sha,

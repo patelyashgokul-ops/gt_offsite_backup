@@ -119,6 +119,8 @@ class BackupMail(models.Model):
 
     def _send(self, *args, **kwargs):
         alerts = self.sudo().filtered("gt_backup_config_id")
+        if not alerts:
+            return super()._send(*args, **kwargs)
         denied = alerts.filtered(lambda m: m.state == "outgoing" and not m._backup_delivery_allowed())
         if denied:
             denied.write({"state": "cancel"})

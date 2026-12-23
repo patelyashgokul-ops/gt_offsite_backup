@@ -22,7 +22,7 @@ class Worker(models.Model):
         with execution_lock(db, engine.LOCK + 2):
             with self.env.registry.cursor() as cr:
                 worker = api.Environment(cr, self.env.uid, {})[self._name]
-                worker._cycle([("storage_binding", "=", binding), ("database_name", "=", db)])
+                worker._cycle(binding)
 
     def _recover_local(self, lock, now):
         """Inspect only a private workspace and final inode recorded before publication."""
@@ -85,8 +85,9 @@ class Worker(models.Model):
                                             local_verification_status="failed", recovery_note=note,
                                             error_summary=note))
 
-    def _cycle(self, scope):
+    def _cycle(self, binding):
         cr = self.env.cr
+        scope = [("storage_binding", "=", binding), ("database_name", "=", cr.dbname)]
         now = fields.Datetime.now()
         configs = self.env["gt.backup.config"]
         with execution_lock(cr.dbname) as lock:
@@ -128,7 +129,7 @@ class Worker(models.Model):
 
         cleanup = self.env["gt.backup.transfer.attempt"].search([
             ("cleanup_status", "=", "queued"), ("run_id.database_name", "=", cr.dbname),
-            ("run_id.storage_binding", "=", scope[0][2]), ("run_id.config_id.backup_enabled", "=", True),
+            ("run_id.storage_binding", "=", binding), ("run_id.config_id.backup_enabled", "=", True),
             ("run_id.config_id.active", "=", True)], order="id", limit=1)
         if cleanup:
             cleanup._cleanup()

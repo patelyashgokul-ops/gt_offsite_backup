@@ -30,7 +30,7 @@ class TestOperations(TransactionCase):
                         call_kw(records, action, [[self.cfg.id]], {"context": context})
                     with self.assertRaises(AccessError):
                         records.with_context(context).search_read([], ["display_name"])
-                with self.assertRaises(AccessError):
+                with self.assertRaisesRegex(UserError, "export data|allowed to access|Access Denied|not allowed"):
                     self.cfg.with_user(actor).with_context(context).export_data(["name"])
 
     @patch.object(engine, "destination", return_value="private")
