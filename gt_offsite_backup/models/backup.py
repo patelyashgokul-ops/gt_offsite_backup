@@ -8,7 +8,7 @@ from ..services import engine, sftp_transport as ssh
 
 def admin(env):
     if not env.user.active or not env.user.has_group("base.group_system"):
-        raise AccessError("System administration access required.")
+        raise AccessError(env._("System administration access required."))
 
 
 class BackupConfig(models.Model):
@@ -41,7 +41,7 @@ class BackupConfig(models.Model):
         admin(self.env)
         self.ensure_one()
         if self.destination_type != "sftp":
-            raise UserError("Select Local + SFTP first.")
+            raise UserError(self.env._("Select Local + SFTP first."))
         try:
             return ssh.profile(self.env.cr.dbname, self.destination_reference, revision)
         except engine.Failure as exc:
@@ -108,24 +108,24 @@ class BackupConfig(models.Model):
     def _validate(self):
         for record in self:
             if not (record.name or "").strip():
-                raise ValidationError("Provide a name and a supported destination.")
+                raise ValidationError(self.env._("Provide a name and a supported destination."))
 
             if record.destination_type == "sftp":
                 record._profile()
             elif record.destination_reference:
-                raise ValidationError("Clear the SFTP reference in local mode.")
+                raise ValidationError(self.env._("Clear the SFTP reference in local mode."))
 
     @api.model_create_multi
     def create(self, vals_list):
         admin(self.env)
         if any(k.startswith("test_") for vals in vals_list for k in vals):
-            raise AccessError("Protected test history.")
+            raise AccessError(self.env._("Protected test history."))
         return super(BackupConfig, self.with_context({})).create(vals_list).with_env(self.env)
 
     def write(self, vals):
         admin(self.env)
         if any(k.startswith("test_") for k in vals):
-            raise AccessError("Protected test history.")
+            raise AccessError(self.env._("Protected test history."))
         if {"destination_type", "destination_reference"} & vals.keys():
             vals = dict(vals, test_result=False, test_date=False, test_reference=False,
                         test_revision=False, test_user_id=False)
@@ -136,11 +136,11 @@ class BackupConfig(models.Model):
         self.ensure_one()
         self.check_access("read")
         if not self.active or not self.backup_enabled:
-            raise UserError("Enable this backup configuration first.")
+            raise UserError(self.env._("Enable this backup configuration first."))
         try:
             return engine.destination(self.env.cr.dbname)
         except Exception:
-            raise UserError("Server backup deployment disabled or invalid.") from None
+            raise UserError(self.env._("Server backup deployment disabled or invalid.")) from None
 
     def action_request(self):
         self._authorized()
@@ -219,13 +219,13 @@ class BackupRun(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        raise AccessError("Request a backup through its configuration.")
+        raise AccessError(self.env._("Request a backup through its configuration."))
 
     def write(self, vals):
-        raise AccessError("Backup history is immutable.")
+        raise AccessError(self.env._("Backup history is immutable."))
 
     def unlink(self):
-        raise AccessError("Backup history is retained.")
+        raise AccessError(self.env._("Backup history is retained."))
 
     @api.model
     def _enqueue(self, config, trigger="manual", occurrence=None):
@@ -233,12 +233,12 @@ class BackupRun(models.Model):
         root = config._eligible()
         self.env.cr.execute("SELECT pg_try_advisory_xact_lock(%s)", (engine.LOCK + 1,))
         if not self.env.cr.fetchone()[0]:
-            raise UserError("Another queue request is in progress.")
+            raise UserError(self.env._("Another queue request is in progress."))
         busy = self.search([("queue_slot", "=", 1)], limit=1)
         if busy:
             if trigger == "manual" and busy.config_id == config:
                 return busy
-            raise UserError("Database backup already pending.")
+            raise UserError(self.env._("Database backup already pending."))
         p = config._profile() if config.destination_type == "sftp" else None
         return super(BackupRun, self.sudo()).create({
             "queue_slot": 1, "trigger_type": trigger, "scheduled_at": occurrence,
@@ -255,7 +255,7 @@ class BackupRun(models.Model):
         self.ensure_one()
         if self.state in ("failed", "local_verified") or (
                 state != "failed" and STAGES.index(state) != STAGES.index(self.state) + 1):
-            raise UserError("Invalid backup transition.")
+            raise UserError(self.env._("Invalid backup transition."))
         if state in ("failed", "local_verified"):
             values = dict(values, queue_slot=False)
         if state == "local_verified":
@@ -285,7 +285,7 @@ class BackupRun(models.Model):
         self.invalidate_recordset()
         if self.state != "local_verified" or self.remote_verification_status not in (
                 "remote_failed", "publication_uncertain", "active"):
-            raise UserError("Transfer is not eligible for retry.")
+            raise UserError(self.env._("Transfer is not eligible for retry."))
         self._bound_root()
         self.config_id._profile(self.destination_revision)
         if self.destination_reference != self.config_id.destination_reference or not self.destination_revision:

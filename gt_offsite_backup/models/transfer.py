@@ -99,13 +99,13 @@ class Transfer(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        raise AccessError("Protected transfer history.")
+        raise AccessError(self.env._("Protected transfer history."))
 
     def write(self, vals):
-        raise AccessError("Protected transfer history.")
+        raise AccessError(self.env._("Protected transfer history."))
 
     def unlink(self):
-        raise AccessError("Protected transfer history.")
+        raise AccessError(self.env._("Protected transfer history."))
 
     def _new_attempt(self, run, uid):
         admin(self.env)
@@ -136,7 +136,7 @@ class Transfer(models.Model):
         self.ensure_one()
         self.check_access("read")
         if not self.finished_at or self.cleanup_status not in ("owned", "failed") or self.cleanup_date:
-            raise UserError("No confirmed temporary ownership to reconcile.")
+            raise UserError(self.env._("No confirmed temporary ownership to reconcile."))
         self.run_id._bound_root()
         try:
             self._destination()

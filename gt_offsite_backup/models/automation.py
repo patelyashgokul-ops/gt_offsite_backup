@@ -84,11 +84,10 @@ class Automation(models.Model):
     storage_warning = fields.Boolean(copy=False)
     operations = fields.Char(copy=False)
 
-    @staticmethod
-    def _guard(vals):
+    def _guard(self, vals):
         if vals.keys() - SETTINGS or any(cmd[0] not in (3, 4, 5, 6)
                                          for cmd in vals.get("notification_user_ids", []) or []):
-            raise AccessError("Protected automation data or invalid recipient operation.")
+            raise AccessError(self.env._("Protected automation data or invalid recipient operation."))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -104,7 +103,7 @@ class Automation(models.Model):
         self._guard(vals)
         self.env.cr.execute("SELECT pg_try_advisory_xact_lock(%s)", (engine.LOCK,))
         if not self.env.cr.fetchone()[0]:
-            raise UserError("Wait for the active backup operation to finish.")
+            raise UserError(self.env._("Wait for the active backup operation to finish."))
         result = super().write(vals)
         self._configure(vals.keys())
         return result
@@ -120,10 +119,10 @@ class Automation(models.Model):
                         cfg.local_retention_days, cfg.remote_retention_days))
                     and all(1 <= count <= 50 for count in (
                         cfg.local_minimum_verified_copies, cfg.remote_minimum_verified_copies))):
-                raise ValidationError("Check UTC time, age, storage, copies (1–50), days and retries (0–5).")
+                raise ValidationError(self.env._("Check UTC time, age, storage, copies (1–50), days and retries (0–5)."))
             users = cfg.with_context(active_test=False).notification_user_ids
             if (cfg.notification_enabled and not users) or not all(map(approved, users)):
-                raise ValidationError("Select active Settings administrators with a single email address.")
+                raise ValidationError(self.env._("Select active Settings administrators with a single email address."))
             enabled = cfg.active and cfg.backup_enabled
             values = {}
             if changes & (FLAGS | {"destination_type", "destination_reference", "active", "backup_enabled"}):
@@ -155,7 +154,7 @@ class Automation(models.Model):
     def _authorized(self):
         identity = self._identity()
         if any(self[f] for f in FLAGS) and identity != self.authorization:
-            raise UserError("Automation binding changed. Review deployment authorization.")
+            raise UserError(self.env._("Automation binding changed. Review deployment authorization."))
         return identity[:64]
 
     def _capacity(self, root, *, preflight=False):
@@ -295,7 +294,7 @@ class Automation(models.Model):
             return
         users = self.with_context(active_test=False).notification_user_ids
         if not users or not all(map(approved, users)):
-            raise UserError("Review alert recipients.")
+            raise UserError(self.env._("Review alert recipients."))
         # The config row serializes the recipient ledger and all mail inserts.
         self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE", (self.id,))
         previous = self.alerted_users or {}

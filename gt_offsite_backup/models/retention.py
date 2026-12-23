@@ -85,7 +85,7 @@ class Policy(models.Model):
         self._authorized()
         return {"type": "ir.actions.act_window", "res_model": self._name, "res_id": self.id,
                 "views": [(self.env.ref("gt_offsite_backup.preview_form").id, "form")],
-                "target": "new", "name": "Retention estimate"}
+                "target": "new", "name": self.env._("Retention estimate")}
 
     def _retain(self, trigger, tier, lock, now):
         admin(self.env)
