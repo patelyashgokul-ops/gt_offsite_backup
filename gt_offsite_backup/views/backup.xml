@@ -63,16 +63,24 @@
     <field name="model">gt.backup.run</field>
     <field name="arch" type="xml">
       <list create="0" edit="0" delete="0">
-<field name="run_uuid" string="Backup ID" optional="show"/><field name="config_id" string="Configuration"/>
-<field name="trigger_type" string="Trigger"/><field name="snapshot_started_at" string="Snapshot"/>
-<field name="state" widget="badge" string="Local execution" decoration-danger="state == 'failed'"/>
-<field name="local_verification_status" optional="hide"/><field name="local_availability" string="Local copy" optional="show"/>
-<field name="remote_verification_status" widget="badge" string="Transfer" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
-<field name="remote_availability" string="Remote copy" optional="show"/>
-<field name="archive_size_bytes" string="ZIP bytes" optional="hide"/><field name="duration_seconds" optional="hide"/>
-<field name="attempt_count" optional="hide"/><field name="automatic_attempts" optional="hide"/><field name="next_retry_at" optional="hide"/>
-<field name="error_summary" optional="hide"/><field name="transfer_error" optional="hide"/><field name="requested_at" optional="hide"/>
-</list>
+        <field name="run_uuid" string="Backup ID" optional="show"/>
+        <field name="config_id" string="Configuration"/>
+        <field name="trigger_type" string="Trigger"/>
+        <field name="snapshot_started_at" string="Snapshot"/>
+        <field name="state" widget="badge" string="Local execution" decoration-danger="state == 'failed'"/>
+        <field name="local_verification_status" optional="hide"/>
+        <field name="local_availability" string="Local copy" optional="show"/>
+        <field name="remote_verification_status" widget="badge" string="Transfer" decoration-success="remote_verification_status == 'offsite_verified'" decoration-danger="remote_verification_status in ('remote_failed','publication_uncertain')"/>
+        <field name="remote_availability" string="Remote copy" optional="show"/>
+        <field name="archive_size_bytes" string="ZIP bytes" optional="hide"/>
+        <field name="duration_seconds" optional="hide"/>
+        <field name="attempt_count" optional="hide"/>
+        <field name="automatic_attempts" optional="hide"/>
+        <field name="next_retry_at" optional="hide"/>
+        <field name="error_summary" optional="hide"/>
+        <field name="transfer_error" optional="hide"/>
+        <field name="requested_at" optional="hide"/>
+      </list>
     </field>
   </record>
   <record id="run_form" model="ir.ui.view">
@@ -134,8 +142,8 @@
                 </group>
                 <group string="Attachment coverage">
                   <field name="reference_check" string="Snapshot reference capture"/>
-<field name="collection_check" string="File completeness and checksums"/>
-<field name="attachment_reference_count"/>
+                  <field name="collection_check" string="File completeness and checksums"/>
+                  <field name="attachment_reference_count"/>
                   <field name="unique_filestore_file_count"/>
                   <field name="missing_file_count"/>
                   <field name="corrupted_file_count"/>
@@ -250,11 +258,17 @@
     <field name="model">gt.backup.config</field>
     <field name="arch" type="xml">
       <list delete="0">
-<field name="name"/><field name="backup_enabled" string="Enabled"/><field name="destination_type" string="Destination"/>
-<field name="backup_health_state" string="Last health" widget="badge" decoration-warning="backup_health_state == 'Warning'" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
-<field name="deployment" optional="show"/><field name="protection_snapshot" optional="show"/><field name="next_scheduled_at" optional="show"/>
-<field name="last_local" optional="hide"/><field name="last_offsite" optional="hide"/><field name="operations" optional="hide"/>
-</list>
+        <field name="name"/>
+        <field name="backup_enabled" string="Enabled"/>
+        <field name="destination_type" string="Destination"/>
+        <field name="backup_health_state" string="Last health" widget="badge" decoration-warning="backup_health_state == 'Warning'" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-success="backup_health_state == 'Healthy'"/>
+        <field name="deployment" optional="show"/>
+        <field name="protection_snapshot" optional="show"/>
+        <field name="next_scheduled_at" optional="show"/>
+        <field name="last_local" optional="hide"/>
+        <field name="last_offsite" optional="hide"/>
+        <field name="operations" optional="hide"/>
+      </list>
     </field>
   </record>
   <record id="config_form" model="ir.ui.view">
@@ -262,83 +276,151 @@
     <field name="model">gt.backup.config</field>
     <field name="arch" type="xml">
       <form delete="0" duplicate="0">
-<header>
-<button name="action_request" type="object" string="Request Manual Backup" class="btn-primary" invisible="not active or not backup_enabled or not authorized_now" confirm="Queue a snapshot of every company in this database?"/>
-<button name="action_test" string="Queue SFTP Test" type="object" invisible="destination_type != 'sftp' or not active or not authorized_now or test_status == 'Queued'"/>
-<button name="action_preview" type="object" string="Preview Retention" invisible="not active or not backup_enabled or not authorized_now"/>
-</header>
-<sheet>
-<div class="oe_button_box" name="button_box">
-<button name="action_history" type="object" class="oe_stat_button" icon="fa-history" invisible="not id"><field name="run_count" widget="statinfo" string="Backups"/></button>
-</div>
-<widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
-<div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Nightly database backup"/></h1></div>
-<field name="authorized_now" invisible="1"/>
-<div role="alert" class="alert alert-warning" invisible="authorized_now">Ask the server operator to set GT_DEPLOYMENT, GT_BACKUP_DATABASE and GT_BACKUP_ROOT. For SFTP, enter the approved profile ID. Review changed bindings before re-enabling automation.</div>
-<p invisible="backup_enabled">This covers all companies. Enable backups and save to request your first snapshot. A server operator must run the background worker.</p>
-<group><group string="Deployment">
-<field name="active" invisible="1"/>
-<field name="deployment" string="Server authorization"/>
-<field name="destination_type" string="Destination"/>
-<field name="destination_reference" string="SFTP profile ID" placeholder="Approved ID only" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
-<field name="backup_enabled" string="Enable backups"/>
-</group><group string="Protection at last evaluation">
-<field name="backup_health_state" readonly="1" widget="badge" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-warning="backup_health_state == 'Warning'" decoration-success="backup_health_state == 'Healthy'"/>
-<field name="evaluated_at" readonly="1"/>
-<field name="operations" readonly="1" string="Warnings and activity"/>
-<field name="last_run_id" string="Latest request"/>
-</group></group>
-<notebook>
-<page string="Protection">
-<group><group string="Recovery point">
-<field name="maximum_backup_age_hours" string="Maximum age (hours)"/>
-<field name="protection_snapshot" readonly="1" string="Qualifying snapshot"/>
-<field name="age_hours" readonly="1" invisible="not protection_snapshot" string="Age at evaluation (hours)"/>
-<field name="overdue_hours" readonly="1" invisible="not evaluated_at"/>
-<field name="last_local" string="Last local verification"/>
-<field name="last_offsite" string="Last offsite verification"/>
-</group>
-<group string="Last known availability" invisible="not backup_enabled or not authorized_now">
-<field name="local_copies" string="Verified local copies"/>
-<field name="remote_copies" string="Verified offsite copies" invisible="destination_type != 'sftp'"/>
-<field name="pending_transfers"/>
-<field name="unresolved_failures" string="Failures since last qualifying run"/>
-<field name="latest_retention"/>
-</group></group>
-<p>Healthy means the last evaluation found no protection warnings. Open Backup History for individual observations. Checksum verification does not test recovery. Restore a downloaded copy on an isolated server and compare records and attachments.</p>
-<field name="notes" placeholder="Operational notes only. Keep credentials on the server."/>
-</page>
-<page string="Schedule (UTC)">
-<group><group string="Timing"><field name="schedule_enabled"/>
-<field name="schedule_frequency" invisible="not schedule_enabled"/>
-<field name="schedule_weekday" invisible="not schedule_enabled or schedule_frequency != 'weekly'"/>
-<field name="schedule_hour" invisible="not schedule_enabled"/>
-<field name="schedule_minute" invisible="not schedule_enabled"/></group>
-<group string="Dispatcher"><field name="runner_seen" readonly="1" string="Last worker heartbeat"/>
-<field name="next_scheduled_at" readonly="1"/><field name="last_scheduled_at" readonly="1"/>
-<field name="missed_schedule_count" readonly="1"/><field name="deferred_since" readonly="1"/></group></group>
-<p>Leave scheduling off for manual requests. Enable the dispatcher scheduled action after a successful trial. Enter UTC hours and minutes. Odoo displays occurrence timestamps in your own timezone.</p>
-</page>
-<page string="Storage"><group><group string="Approved local storage">
-<field name="minimum_free_space_bytes" string="Reserve (bytes)"/>
-<field name="storage_checked" readonly="1"/><field name="storage_warning" readonly="1" invisible="not storage_warning"/>
-</group><group string="Capacity in bytes" invisible="not storage_checked">
-<field name="free_bytes" readonly="1"/><field name="total_bytes" readonly="1"/><field name="used_bytes" readonly="1"/><field name="managed_bytes" readonly="1"/><field name="latest_bytes" readonly="1" invisible="not latest_bytes" string="Latest available ZIP"/></group></group>
-<p>GT_BACKUP_ROOT is managed on the server. Capacity is unknown until checked. Allow room for staging and the final ZIP. Remote free space is unknown.</p></page>
-<page string="SFTP" invisible="destination_type != 'sftp'">
-<p>Save the approved ID and queue a connection test. Refresh after the worker runs. Then request a backup and check for Offsite Verified in history.</p>
-<group><group string="Connection test"><field name="test_status"/><field name="test_date" readonly="1"/><field name="test_reference" readonly="1"/><field name="test_revision" readonly="1" class="text-break"/></group>
-<group string="Transient network failures"><field name="automatic_retry_enabled"/><field name="maximum_retry_attempts" invisible="not automatic_retry_enabled"/></group></group></page>
-<page string="Retention">
-<p>Preview before enabling. After a qualifying backup the worker rechecks protected copies and can remove one older ZIP per tier. Keep multiple recovery points.</p>
-<group><field name="retention_enabled" string="Enable automatic removal"/></group>
-<group><group string="Local"><field name="local_retention_days"/><field name="local_minimum_verified_copies"/></group>
-<group string="Offsite" invisible="destination_type != 'sftp'"><field name="remote_retention_days"/><field name="remote_minimum_verified_copies"/></group></group></page>
-<page string="Notifications"><p>Select active Settings administrators with one email address each. Configure outbound mail separately.</p>
-<group><group string="Alert recipients"><field name="notification_enabled"/><field name="notification_user_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
-<field name="notify_on_failure" invisible="not notification_enabled"/><field name="notify_on_overdue" invisible="not notification_enabled"/><field name="notify_on_recovery" invisible="not notification_enabled"/></group>
-<group string="Latest incident"><field name="incident" readonly="1"/><field name="mail_status" string="Queue result" readonly="1"/><field name="last_delivery" string="Last mail state"/></group></group></page>
-</notebook></sheet></form>
+        <header>
+          <button name="action_request" type="object" string="Request Manual Backup" class="btn-primary" invisible="not active or not backup_enabled or not authorized_now" confirm="Queue a snapshot of every company in this database?"/>
+          <button name="action_test" string="Queue SFTP Test" type="object" invisible="destination_type != 'sftp' or not active or not authorized_now or test_status == 'Queued'"/>
+          <button name="action_preview" type="object" string="Preview Retention" invisible="not active or not backup_enabled or not authorized_now"/>
+        </header>
+        <sheet>
+          <div class="oe_button_box" name="button_box">
+            <button name="action_history" type="object" class="oe_stat_button" icon="fa-history" invisible="not id">
+              <field name="run_count" widget="statinfo" string="Backups"/>
+            </button>
+          </div>
+          <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+          <div class="oe_title">
+            <label for="name"/>
+            <h1>
+              <field name="name" placeholder="e.g. Nightly database backup"/>
+            </h1>
+          </div>
+          <field name="authorized_now" invisible="1"/>
+          <div role="alert" class="alert alert-warning" invisible="authorized_now">Ask the server operator to set GT_DEPLOYMENT, GT_BACKUP_DATABASE and GT_BACKUP_ROOT. For SFTP, enter the approved profile ID. Review changed bindings before re-enabling automation.</div>
+          <p invisible="backup_enabled">This covers all companies. Enable backups and save to request your first snapshot. A server operator must run the background worker.</p>
+          <group>
+            <group string="Deployment">
+              <field name="active" invisible="1"/>
+              <field name="deployment" string="Server authorization"/>
+              <field name="destination_type" string="Destination"/>
+              <field name="destination_reference" string="SFTP profile ID" placeholder="Approved ID only" invisible="destination_type != 'sftp' and not destination_reference" required="destination_type == 'sftp'"/>
+              <field name="backup_enabled" string="Enable backups"/>
+            </group>
+            <group string="Protection at last evaluation">
+              <field name="backup_health_state" readonly="1" widget="badge" decoration-danger="backup_health_state in ('Critical','Unavailable')" decoration-warning="backup_health_state == 'Warning'" decoration-success="backup_health_state == 'Healthy'"/>
+              <field name="evaluated_at" readonly="1"/>
+              <field name="operations" readonly="1" string="Warnings and activity"/>
+              <field name="last_run_id" string="Latest request"/>
+            </group>
+          </group>
+          <notebook>
+            <page string="Protection">
+              <group>
+                <group string="Recovery point">
+                  <field name="maximum_backup_age_hours" string="Maximum age (hours)"/>
+                  <field name="protection_snapshot" readonly="1" string="Qualifying snapshot"/>
+                  <field name="age_hours" readonly="1" invisible="not protection_snapshot" string="Age at evaluation (hours)"/>
+                  <field name="overdue_hours" readonly="1" invisible="not evaluated_at"/>
+                  <field name="last_local" string="Last local verification"/>
+                  <field name="last_offsite" string="Last offsite verification"/>
+                </group>
+                <group string="Last known availability" invisible="not backup_enabled or not authorized_now">
+                  <field name="local_copies" string="Verified local copies"/>
+                  <field name="remote_copies" string="Verified offsite copies" invisible="destination_type != 'sftp'"/>
+                  <field name="pending_transfers"/>
+                  <field name="unresolved_failures" string="Failures since last qualifying run"/>
+                  <field name="latest_retention"/>
+                </group>
+              </group>
+              <p>Healthy means the last evaluation found no protection warnings. Open Backup History for individual observations. Checksum verification does not test recovery. Restore a downloaded copy on an isolated server and compare records and attachments.</p>
+              <field name="notes" placeholder="Operational notes only. Keep credentials on the server."/>
+            </page>
+            <page string="Schedule (UTC)">
+              <group>
+                <group string="Timing">
+                  <field name="schedule_enabled"/>
+                  <field name="schedule_frequency" invisible="not schedule_enabled"/>
+                  <field name="schedule_weekday" invisible="not schedule_enabled or schedule_frequency != 'weekly'"/>
+                  <field name="schedule_hour" invisible="not schedule_enabled"/>
+                  <field name="schedule_minute" invisible="not schedule_enabled"/>
+                </group>
+                <group string="Dispatcher">
+                  <field name="runner_seen" readonly="1" string="Last worker heartbeat"/>
+                  <field name="next_scheduled_at" readonly="1"/>
+                  <field name="last_scheduled_at" readonly="1"/>
+                  <field name="missed_schedule_count" readonly="1"/>
+                  <field name="deferred_since" readonly="1"/>
+                </group>
+              </group>
+              <p>Leave scheduling off for manual requests. Enable the dispatcher scheduled action after a successful trial. Enter UTC hours and minutes. Odoo displays occurrence timestamps in your own timezone.</p>
+            </page>
+            <page string="Storage">
+              <group>
+                <group string="Approved local storage">
+                  <field name="minimum_free_space_bytes" string="Reserve (bytes)"/>
+                  <field name="storage_checked" readonly="1"/>
+                  <field name="storage_warning" readonly="1" invisible="not storage_warning"/>
+                </group>
+                <group string="Capacity in bytes" invisible="not storage_checked">
+                  <field name="free_bytes" readonly="1"/>
+                  <field name="total_bytes" readonly="1"/>
+                  <field name="used_bytes" readonly="1"/>
+                  <field name="managed_bytes" readonly="1"/>
+                  <field name="latest_bytes" readonly="1" invisible="not latest_bytes" string="Latest available ZIP"/>
+                </group>
+              </group>
+              <p>GT_BACKUP_ROOT is managed on the server. Capacity is unknown until checked. Allow room for staging and the final ZIP. Remote free space is unknown.</p>
+            </page>
+            <page string="SFTP" invisible="destination_type != 'sftp'">
+              <p>Save the approved ID and queue a connection test. Refresh after the worker runs. Then request a backup and check for Offsite Verified in history.</p>
+              <group>
+                <group string="Connection test">
+                  <field name="test_status"/>
+                  <field name="test_date" readonly="1"/>
+                  <field name="test_reference" readonly="1"/>
+                  <field name="test_revision" readonly="1" class="text-break"/>
+                </group>
+                <group string="Transient network failures">
+                  <field name="automatic_retry_enabled"/>
+                  <field name="maximum_retry_attempts" invisible="not automatic_retry_enabled"/>
+                </group>
+              </group>
+            </page>
+            <page string="Retention">
+              <p>Preview before enabling. After a qualifying backup the worker rechecks protected copies and can remove one older ZIP per tier. Keep multiple recovery points.</p>
+              <group>
+                <field name="retention_enabled" string="Enable automatic removal"/>
+              </group>
+              <group>
+                <group string="Local">
+                  <field name="local_retention_days"/>
+                  <field name="local_minimum_verified_copies"/>
+                </group>
+                <group string="Offsite" invisible="destination_type != 'sftp'">
+                  <field name="remote_retention_days"/>
+                  <field name="remote_minimum_verified_copies"/>
+                </group>
+              </group>
+            </page>
+            <page string="Notifications">
+              <p>Select active Settings administrators with one email address each. Configure outbound mail separately.</p>
+              <group>
+                <group string="Alert recipients">
+                  <field name="notification_enabled"/>
+                  <field name="notification_user_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+                  <field name="notify_on_failure" invisible="not notification_enabled"/>
+                  <field name="notify_on_overdue" invisible="not notification_enabled"/>
+                  <field name="notify_on_recovery" invisible="not notification_enabled"/>
+                </group>
+                <group string="Latest incident">
+                  <field name="incident" readonly="1"/>
+                  <field name="mail_status" string="Queue result" readonly="1"/>
+                  <field name="last_delivery" string="Last mail state"/>
+                </group>
+              </group>
+            </page>
+          </notebook>
+        </sheet>
+      </form>
     </field>
   </record>
   <record id="config_search" model="ir.ui.view">
