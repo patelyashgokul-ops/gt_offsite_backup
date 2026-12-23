@@ -29,7 +29,15 @@ class Overview(models.Model):
     unresolved_failures = fields.Integer(compute="_summary")
     latest_retention = fields.Char(compute="_summary")
     last_delivery = fields.Char(compute="_summary")
-    authorized_now = fields.Boolean(compute="_summary")
+    authorized_now = fields.Boolean(compute="_summary", search="_search_authorized")
+
+    def _search_authorized(self, operator, value):
+        admin(self.env)
+        if operator not in ("in", "not in", "=", "!="):
+            return NotImplemented
+        choices = value if isinstance(value, (tuple, list, set, frozenset)) else [value]
+        ids = self.search([]).filtered(lambda cfg: cfg.authorized_now in choices).ids
+        return [("id", "not in" if operator in ("!=", "not in") else "in", ids)]
 
     @api.depends("destination_type", "destination_reference", "backup_enabled", "active")
     def _summary(self):

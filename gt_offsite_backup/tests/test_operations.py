@@ -48,6 +48,8 @@ class TestOperations(TransactionCase):
     def test_history_and_binding(self, root):
         cfg = self.cfg
         run = self.env["gt.backup.run"].with_user(self.admin).browse(cfg.action_request()["res_id"])
+        self.assertIn(cfg, cfg.search([("authorized_now", "=", True)]))
+        self.assertNotIn(cfg, cfg.search([("authorized_now", "=", False)]))
         self.assertEqual(run.search(cfg.action_history()["domain"]), run)
         self.assertFalse(run.can_retry)
         self.assertEqual(run.restore_status, "untested")

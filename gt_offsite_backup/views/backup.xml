@@ -220,8 +220,8 @@
         <filter name="verification" string="Verification Failed" domain="[('latest_attempt_id.failed_stage','=','verifying')]"/>
         <separator/>
         <filter name="queued" string="Pending Execution" domain="[('state','=','queued')]"/>
-        <filter name="local_verified" string="local verified" domain="[('state','=','local_verified')]"/>
-        <filter name="failed" string="failed" domain="[('state','=','failed')]"/>
+        <filter name="local_verified" string="Locally Verified" domain="[('state','=','local_verified')]"/>
+        <filter name="failed" string="Failed" domain="[('state','=','failed')]"/>
         <separator/>
         <filter name="running" string="Running" domain="[('state', 'in', ['running', 'dumping', 'collecting_files', 'verifying'])]"/>
         <group>
@@ -362,7 +362,7 @@
         <separator/>
         <filter name="overdue" string="Overdue" domain="[('overdue_hours', '&gt;', 0)]"/>
         <separator/>
-        <filter name="configuration_required" string="Configuration Required" domain="[('backup_health_state', 'in', ['Unavailable', 'Disabled', 'Not checked'])]"/>
+        <filter name="configuration_required" string="Configuration Required" domain="[('authorized_now', '=', False)]"/>
       </search>
     </field>
   </record>
