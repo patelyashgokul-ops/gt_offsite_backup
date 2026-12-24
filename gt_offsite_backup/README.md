@@ -2,6 +2,11 @@
 
 Golok Technology · Odoo 20 Community · USD 49 · OPL-1
 
+**Don't Just Create Backups. Verify Them.**
+
+Protect your Odoo database and documents with scheduled backups, independent
+remote checksum verification, safe retention, and actionable failure alerts.
+
 Back up one whole Odoo database and its standard attachment filestore to
 a private local directory. Optionally publish an independently checked copy
 over SFTP. Backup Operations is for active Settings administrators with
@@ -18,6 +23,21 @@ security notes below describe implementation limits only. Use self-hosted
 Odoo with direct database sessions, standard local or database attachments,
 and a supervised background process. Transaction pooling, balancing across
 database servers and custom attachment backends are unsupported.
+
+An administrator must be able to manage Windows services, NTFS permissions,
+PostgreSQL tools, SSH trust and scheduled tasks. In a staging copy of your
+Odoo Python environment, use the same dependency constraints as the server.
+
+```powershell
+& '<python.exe>' -m pip install "paramiko>=5.1" pywin32
+& '<python.exe>' -m pip check
+& '<python.exe>' -c "import paramiko, win32security, OpenSSL, psycopg2"
+& '<PostgreSQL-bin>\pg_dump.exe' --version
+& '<PostgreSQL-bin>\psql.exe' --version
+```
+
+Resolve conflicts before deploying. Install dependencies separately on each
+host. Do not replace Odoo's cryptography libraries with an untested bundle.
 
 1. Give the dedicated service account a trusted Python environment with the
    Odoo requirements, Paramiko >=5.1 and pywin32 on Windows. Check dependencies
@@ -296,10 +316,30 @@ db.restore("<new_disposable_database>", "<verified_zip_path>", neutralize_databa
    pending work, review every integration and explicitly authorize a new
    deployment and storage namespace before enabling jobs.
 
+With this version installed, explicit Odoo database neutralization also
+disables the backup configurations, releases inherited queue slots, records
+interrupted work, cancels pending retries and outgoing addon alerts, and clears
+pending retention. Policies and completed history remain for review. While the
+database is marked neutralized the runner, requests and SFTP tests are blocked
+even with matching environment settings. A plain SQL import skips these steps.
+Keep external fencing in place throughout any recovery.
+
+## Uninstall and reinstall
+
+Stop the dispatcher, runner and mail processing. Confirm no worker or child
+process remains. Record the archive identifiers, hashes, policy and restore
+instructions securely outside Odoo. Resolve partial files and uncertain
+publications before removing the app. Uninstall through Apps. The uninstall
+hook checks worker locks and cancels outgoing addon alerts. It never connects
+to SFTP or removes archives. Uninstall removes the addon tables, including
+history. Reinstall starts empty. Keep previously published files separately
+and manage their lifecycle outside the reinstalled application.
+
 ## Support
 
 Golok Technology · patelyash.gokul@gmail.com
 
+[Request a demonstration](mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Offsite%20Database%20%26%20Filestore%20Backups&body=Hello%20Golok%20Technology%2C%0D%0A%0D%0AI%20would%20like%20to%20schedule%20a%20demonstration%20of%20the%20Offsite%20Database%20%26%20Filestore%20Backups%20application.%0D%0A%0D%0APlease%20share%20the%20setup%20requirements%20and%20available%20demonstration%20options.%0D%0A%0D%0AThank%20you.)
+
 Provide version, timestamps, run ID and sanitized error code. Never send
-database archives, keys or raw logs. Development fixtures and evidence under
-.test are private and must be excluded from distribution.
+database archives, keys or raw logs.
