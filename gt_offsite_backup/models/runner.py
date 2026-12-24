@@ -5,6 +5,7 @@ import re
 import uuid
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 from .backup import admin, STAGES
 from .transfer import execution_lock
@@ -101,21 +102,29 @@ class Worker(models.Model):
             recovered = self.search(scope + ["|", ("state", "in", STAGES[1:-1]),
                                            ("remote_verification_status", "=", "active")], limit=4)
             for run in recovered:
-                run._bound_root()
                 if run.state in STAGES[1:-1]:
-                    run._recover_local(lock, now)
+                    if run.config_id.active and run.config_id.backup_enabled:
+                        run._recover_local(lock, now)
+                    else:
+                        run._transition("failed", dict(
+                            finished_at=now, failed_stage=run.state, error_code="INTERRUPTED",
+                            local_verification_status="failed", cleanup_failed=bool(run.staging),
+                            error_summary=self.env._("Disabled after interruption. Inspect staging manually.")))
                 else:
                     attempt = run.latest_attempt_id
-                    attempt._destination()
                     attempt._abandon()
                     status = "publication_uncertain" if attempt.publication_status == "uncertain" else "remote_failed"
                     run._remote(remote_verification_status=status)
             cr.commit()
             for tier in ("local", "remote"):
-                pending = self.search(scope + [(tier + "_availability", "in", [
+                pending = self.search(scope + [("config_id.active", "=", True),
+                    ("config_id.backup_enabled", "=", True), (tier + "_availability", "in", [
                     "deletion_pending", "deletion_uncertain"])], order=tier + "_observed, id", limit=1)
                 if pending:
-                    pending._reconcile_delete(tier)
+                    try:
+                        pending._reconcile_delete(tier)
+                    except UserError:
+                        pending._observe(tier, "deletion_uncertain", "Review deployment authorization")
                     recovered |= pending
                     cr.commit()
             due = self.search(scope + [("next_retry_at", "<=", now)], order="next_retry_at, id", limit=1)
@@ -150,9 +159,13 @@ class Worker(models.Model):
             trigger = self.search(scope + [("retention_due", "=", True)], order="id", limit=1)
             if trigger:
                 cfg = trigger.config_id
-                for tier in cfg._tiers():
-                    cfg._retain(trigger, tier, lock, fields.Datetime.now())
-                    cr.commit()
+                if cfg.active and cfg.backup_enabled and cfg.retention_enabled:
+                    try:
+                        for tier in cfg._tiers():
+                            cfg._retain(trigger, tier, lock, fields.Datetime.now())
+                            cr.commit()
+                    except UserError:
+                        trigger._remote(retention_note="Retention blocked. Review deployment authorization.")
                 trigger._remote(retention_due=False)
                 cr.commit()
             for tier in ("local", "remote"):
@@ -168,6 +181,10 @@ class Worker(models.Model):
         for cfg in (job | transfer | trigger | recovered).mapped("config_id"):
             if not cfg.active or not cfg.backup_enabled:
                 continue
-            cfg._monitor(fields.Datetime.now())
+            try:
+                cfg._monitor(fields.Datetime.now())
+            except UserError:
+                cfg._record_test(backup_health_state="Unavailable", evaluated_at=fields.Datetime.now(),
+                                 operations="Review deployment authorization")
             cr.commit()
 
