@@ -13,5 +13,6 @@
     "external_dependencies": {"python": ["paramiko>=5.1", "pywin32; sys_platform == 'win32'"]},
     "data": ["security/ir.access.csv", "views/backup.xml", "data/cron.xml"],
     "application": True,
+    "uninstall_hook": "uninstall_hook",
     "installable": True,
 }
