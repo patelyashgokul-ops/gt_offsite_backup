@@ -7,7 +7,7 @@ import uuid
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .backup import admin, STAGES
+from .backup import check_deployment, STAGES
 from .transfer import execution_lock
 from ..services import engine, files
 
@@ -17,7 +17,7 @@ class Worker(models.Model):
 
     @api.model
     def _run_once(self):
-        admin(self.env)
+        check_deployment(self.env)
         db = self.env.cr.dbname
         binding = engine.binding(db, engine.destination(db))
         with execution_lock(db, engine.LOCK + 2):

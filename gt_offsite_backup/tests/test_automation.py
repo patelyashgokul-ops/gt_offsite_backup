@@ -203,9 +203,7 @@ class TestAutomation(TransactionCase):
         from unittest.mock import Mock
         from ..services.files import identity
 
-        workspace = Path(__file__).resolve().parents[1] / ".test"
-        workspace.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=workspace) as folder, patch.object(
+        with tempfile.TemporaryDirectory() as folder, patch.object(
                 engine, "destination", return_value=Path(folder)):
             root = Path(folder)
             runs = self.env["gt.backup.run"].with_user(self.cfg.env.user)
@@ -248,9 +246,7 @@ class TestAutomation(TransactionCase):
         from pathlib import Path
         from unittest.mock import Mock
 
-        workspace = Path(__file__).resolve().parents[1] / ".test"
-        workspace.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=workspace) as folder, patch.object(
+        with tempfile.TemporaryDirectory() as folder, patch.object(
                 engine, "destination", return_value=Path(folder)):
             root = Path(folder)
             cfg = self.cfg

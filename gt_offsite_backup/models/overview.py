@@ -4,7 +4,7 @@ import os
 from odoo import api, fields, models, tools
 from odoo.exceptions import UserError
 
-from .backup import admin
+from .backup import admin, check_deployment
 from .automation import approved
 from ..services import engine
 
@@ -55,6 +55,7 @@ class Overview(models.Model):
             cfg.authorized_now = False
             cfg.deployment = self.env._("Configuration required")
             try:
+                check_deployment(self.env)
                 engine.destination(self.env.cr.dbname)
                 if cfg.destination_type == "sftp":
                     cfg._profile()

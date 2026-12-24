@@ -1,7 +1,7 @@
 -- Odoo invokes this only on explicit database neutralization.
 -- Preserve policy choices and audit rows while disarming inherited operations.
 UPDATE gt_backup_config
-   SET backup_enabled = false, authorization = NULL, next_scheduled_at = NULL,
+   SET backup_enabled = false, "authorization" = NULL, next_scheduled_at = NULL,
        backup_health_state = 'Disabled', operations = 'Neutralized database',
        test_result = NULL, test_revision = NULL, test_date = NULL;
 

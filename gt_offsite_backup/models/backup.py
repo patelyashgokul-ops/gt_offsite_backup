@@ -11,6 +11,13 @@ def admin(env):
         raise AccessError(env._("System administration access required."))
 
 
+def check_deployment(env):
+    admin(env)
+    env.cr.execute("SELECT value FROM ir_config_parameter WHERE key = 'database.is_neutralized'")
+    if (env.cr.fetchone() or ("",))[0].strip().lower() in {"true", "1", "yes", "on"}:
+        raise UserError(env._("Backup operations are disabled on a neutralized database."))
+
+
 class BackupConfig(models.Model):
     _name = "gt.backup.config"
     _description = "Backup configuration"
@@ -67,7 +74,7 @@ class BackupConfig(models.Model):
         super(BackupConfig, self).write(values)
 
     def action_test(self):
-        admin(self.env)
+        check_deployment(self.env)
         self.check_access("write")
         self.ensure_one()
         self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE", (self.id,))
@@ -83,7 +90,7 @@ class BackupConfig(models.Model):
                           test_date=False, test_user_id=self.env.uid)
 
     def _execute_test(self):
-        admin(self.env)
+        check_deployment(self.env)
         self.ensure_one()
         self.env.cr.execute("SELECT id FROM gt_backup_config WHERE id=%s FOR UPDATE NOWAIT", (self.id,))
         self.invalidate_recordset()
@@ -132,7 +139,7 @@ class BackupConfig(models.Model):
         return super().write(vals)
 
     def _eligible(self):
-        admin(self.env)
+        check_deployment(self.env)
         self.ensure_one()
         self.check_access("read")
         if not self.active or not self.backup_enabled:

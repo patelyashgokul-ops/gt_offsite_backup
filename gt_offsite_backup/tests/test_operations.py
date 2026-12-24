@@ -34,6 +34,19 @@ class TestOperations(TransactionCase):
                     self.cfg.with_user(actor).with_context(context).export_data(["name"])
 
     @patch.object(engine, "destination", return_value="private")
+    def test_neutralized_database_rejects_authorized_environment(self, root):
+        self.env.cr.execute("""
+            INSERT INTO ir_config_parameter (key, value) VALUES ('database.is_neutralized', 'True')
+            ON CONFLICT (key) DO UPDATE SET value = 'True'
+        """)
+        worker = self.env["gt.backup.run"].with_user(self.admin)
+        for action in (self.cfg.action_request, self.cfg.action_preview, self.cfg.action_test, worker._run_once):
+            with self.assertRaisesRegex(UserError, "neutralized"):
+                action()
+        self.assertFalse(self.cfg.authorized_now)
+        root.assert_not_called()
+
+    @patch.object(engine, "destination", return_value="private")
     def test_recipient_revoked_before_send(self, root):
         self.admin.email = "qa@example.invalid"
         self.cfg.write({"notification_enabled": True, "notification_user_ids": [(6, 0, self.admin.ids)]})
