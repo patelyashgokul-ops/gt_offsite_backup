@@ -5,6 +5,7 @@
     "author": "Golok Technology",
     "version": "20.0.5.0.0",
     "support": "patelyash.gokul@gmail.com",
+    "images": ["static/description/banner.jpg"],
     "category": "Administration",
     "license": "OPL-1",
     "price": 49.0,
