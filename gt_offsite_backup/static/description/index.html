@@ -1,198 +1,373 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<div id="gt-offsite-backup" style="margin:0 auto;max-width:1280px;overflow-wrap:anywhere;background-color:#FFFFFF;color:#485F72;font:16px/1.6 Arial,Helvetica,sans-serif;">
-<div style="background-color:#071424;"><img src="banner.jpg" alt="Golok Technology — Offsite Database &amp; Filestore Backups" width="1774" height="887" style="display:block;width:100%;height:auto;"></div>
-<section style="background-color:#0C192A;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 675px;min-width:0;">
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#FFF6E5;margin:0 0 18px;">Don&#39;t Just Create Backups. Verify Them.</h1>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#D2DFEB;">Protect your Odoo database and documents with scheduled backups, independent remote checksum verification, safe retention, and actionable failure alerts.</p>
+<div id="gt-offsite-backup" style="color:#596477;background-color:#FFFFFF;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.6;overflow-wrap:anywhere;">
+  <section aria-label="Product overview" style="background-color:#0C192A;color:#D2DBE5;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="row align-items-center" style="margin:0;">
+        <div class="col-12 col-lg-5" style="padding:0 12px 24px;">
+          <p style="margin:0 0 28px;color:#FFFFFF;font-size:13px;font-weight:700;letter-spacing:2px;"><span style="padding-bottom:8px;border-bottom:2px solid #D5A85F;">GOLOK TECHNOLOGY</span></p>
+          <p style="margin:0 0 12px;color:#E4B875;font-size:12px;font-weight:700;letter-spacing:2px;">DATABASE ADMINISTRATION</p>
+          <h1 style="margin:0 0 16px;color:#FFFFFF;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(30px,4vw,54px);font-weight:400;line-height:1.03;">Offsite Database &amp; Filestore Backups</h1>
+          <p style="margin:0 0 14px;color:#FFFFFF;font-size:19px;line-height:1.4;"><strong>Can you trust your last backup?</strong></p>
+          <p style="margin:0 0 14px;max-width:430px;">Schedule a database and filestore backup, then check that the copy on your SFTP server matches the local archive.</p>
+          <p style="margin:20px 0 0;">
+            <a class="d-inline-block" href="mailto:patelyash.gokul@gmail.com?subject=Offsite%20Database%20%26%20Filestore%20Backups%20-%20Demo%20Request" style="padding:10px 16px;color:#E4B875;background-color:#10263E;border:1px solid #D5A85F;border-radius:6px;font-size:14px;font-weight:700;text-decoration:underline;">Request a Demo</a>
+          </p>
+          <p style="margin:20px 0 0;font-size:11px;font-weight:700;letter-spacing:1px;color:#E4B875;"><span class="d-inline-block mr-2 mb-2" style="padding:5px 8px;border:1px solid #4A5360;border-radius:4px;">ODOO 20 COMMUNITY</span> <span class="d-inline-block mb-2" style="padding:5px 8px;border:1px solid #4A5360;border-radius:4px;">SELF-HOSTED</span></p>
+        </div><div class="col-12 col-lg-7" style="padding:0 10px 20px;">
+          <figure style="margin:0;padding:clamp(10px,2vw,22px);background-color:#10263E;border:1px solid #3B4B60;border-radius:14px;">
+            <p style="margin:0 0 12px;color:#E4B875;font-size:12px;font-weight:700;letter-spacing:2px;">DATABASE AND FILESTORE</p>
+            <a class="d-block" href="banner.jpg" aria-label="Open full image of Offsite Database &amp; Filestore Backups"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="banner.jpg" alt="Offsite Database &amp; Filestore Backups"></a>
+            <figcaption style="margin-top:14px;padding-top:12px;border-top:1px solid #3B4B60;font-size:14px;color:#D2DBE5;"><strong style="color:#FFFFFF;">One archive.</strong> Separate results for local and offsite verification.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div style="margin:22px 10px 0;border-top:1px solid #455263;">
+        <div class="row" style="margin:0;">
+          <div class="col-4" style="padding:15px 2px 0;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.6px;"><span style="color:#E4B875;">01</span> CREATE</div>
+          <div class="col-4" style="padding:15px 2px 0;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.6px;"><span style="color:#E4B875;">02</span> VERIFY</div>
+          <div class="col-4" style="padding:15px 2px 0;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.6px;"><span style="color:#E4B875;">03</span> RETAIN</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="The challenge" style="background-color:#FFFFFF;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">THE CHALLENGE</p>
+      <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">A successful upload tells only part of the story.</h2>
+      <p style="margin:0 0 14px;max-width:650px;font-size:18px;margin-bottom:27px;">A local ZIP can pass every check while the remote copy is still missing. Administrators need to see both results.</p>
+      <div class="row " style="margin:0;">
+        <div class="col-12 col-md-6" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FBF0ED;border:1px solid #E7C9C4;border-radius:12px;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Without independent checks</h3>
+            <ul style="margin:0;padding-left:21px;">
+              <li style="margin-bottom:7px;">A database dump can leave attachment files behind.</li>
+              <li style="margin-bottom:7px;">An interrupted transfer can go unnoticed.</li>
+              <li style="margin-bottom:7px;">A fresh local backup can hide an overdue offsite copy.</li>
+              <li style="margin-bottom:7px;">Deleting by age alone can remove a copy you still need.</li>
+            </ul>
+          </div>
+        </div><div class="col-12 col-md-6" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#EAF4EE;border:1px solid #C5DECF;border-radius:12px;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">With Offsite Backups</h3>
+            <ul style="margin:0;padding-left:21px;">
+              <li style="margin-bottom:7px;">Package the database with the files referenced by its snapshot.</li>
+              <li style="margin-bottom:7px;">Read back the uploaded archive and compare its SHA-256 checksum.</li>
+              <li style="margin-bottom:7px;">Track the age of the last qualifying backup.</li>
+              <li style="margin-bottom:7px;">Preview retention decisions and protect pending transfers.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Features" style="background-color:#F3F0E9;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">BUILT FOR OPERATIONAL EXCELLENCE</p>
+      <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">What gets checked at each stage?</h2>
+      <div class="row " style="margin:0;">
+        <div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">01</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Matching attachments</h3>
+            <p style="margin:0;">The database dump and file list use the same PostgreSQL snapshot. Missing or damaged files fail the backup.</p>
+          </div>
+        </div><div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">02</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Local archive integrity</h3>
+            <p style="margin:0;">The worker checks ZIP entries and records a SHA-256 checksum before sending the archive offsite.</p>
+          </div>
+        </div><div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">03</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">SFTP verification</h3>
+            <p style="margin:0;">The worker reads back the temporary upload and the final remote file to verify their contents.</p>
+          </div>
+        </div><div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">04</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Transfer retries</h3>
+            <p style="margin:0;">After a temporary connection failure, retry the same verified ZIP without running another database dump.</p>
+          </div>
+        </div><div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">05</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Retention by location</h3>
+            <p style="margin:0;">Choose how long to keep local and remote copies and how many verified backups must remain in each location.</p>
+          </div>
+        </div><div class="col-12 col-md-6 col-lg-4" style="padding:0 10px 20px;">
+          <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+            <p style="display:block;width:40px;height:38px;line-height:38px;text-align:center;background-color:#F3F0E9;color:#79531E;font-size:14px;font-weight:700;border-radius:8px;margin:0 0 15px;">06</p>
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Protection alerts</h3>
+            <p style="margin:0;">Notify selected administrators when protection falls behind and send a recovery update when it returns.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Product experience" style="background-color:#0C192A;color:#D2DBE5;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <p style="margin:0 0 12px;color:#E4B875;font-size:12px;font-weight:700;letter-spacing:2px;">THE PRODUCT EXPERIENCE</p>
+      <h2 style="margin:0 0 22px;color:#FFFFFF;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">Follow a backup through Odoo.</h2>
+      <p style="margin:0 0 14px;margin-bottom:24px;">Select any screenshot to see the full-size view.</p>
+      <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+        <a class="d-block" href="manual.png" aria-label="Open full image of Inspect a completed backup in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="manual.png" alt="Inspect a completed backup in Odoo"></a>
+        <figcaption style="padding:15px 6px 1px;">
+          <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Inspect a completed backup</h3>
+          <p style="margin:0;">Compare attachment references with unique files and review the local archive checks.</p>
+        </figcaption>
+      </figure>
+      <div style="margin-top:20px;">
+        <div class="row " style="margin:0;">
+          <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="configuration.png" aria-label="Open full image of Choose where backups go in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="configuration.png" alt="Choose where backups go in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Choose where backups go</h3>
+                <p style="margin:0;">Review the local storage configuration and offsite options.</p>
+              </figcaption>
+            </figure>
+          </div><div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="schedule.png" aria-label="Open full image of Set the backup window in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="schedule.png" alt="Set the backup window in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Set the backup window</h3>
+                <p style="margin:0;">Choose a daily or weekly schedule in UTC.</p>
+              </figcaption>
+            </figure>
+          </div><div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="connection.png" aria-label="Open full image of Test the SFTP connection in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="connection.png" alt="Test the SFTP connection in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Test the SFTP connection</h3>
+                <p style="margin:0;">Check access to the configured destination before the first transfer.</p>
+              </figcaption>
+            </figure>
+          </div><div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="verification.png" aria-label="Open full image of Confirm the offsite copy in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="verification.png" alt="Confirm the offsite copy in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Confirm the offsite copy</h3>
+                <p style="margin:0;">Review the remote verification result alongside the local checks.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="health.png" aria-label="Open full image of Check backup age in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="health.png" alt="Check backup age in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Check backup age</h3>
+                <p style="margin:0;">See whether the latest qualifying snapshot meets your protection target.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="history.png" aria-label="Open full image of Review previous runs in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="history.png" alt="Review previous runs in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Review previous runs</h3>
+                <p style="margin:0;">Compare outcomes and open a run for details.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="failed.png" aria-label="Open full image of Investigate a failed run in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="failed.png" alt="Investigate a failed run in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Investigate a failed run</h3>
+                <p style="margin:0;">This run stopped because the local destination had too little free space.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="retried.png" aria-label="Open full image of Check the retry result in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="retried.png" alt="Check the retry result in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Check the retry result</h3>
+                <p style="margin:0;">The transfer succeeded on the second attempt.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="retention.png" aria-label="Open full image of Define what to keep in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="retention.png" alt="Define what to keep in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Define what to keep</h3>
+                <p style="margin:0;">Set age limits and minimum verified copies for each location.</p>
+              </figcaption>
+            </figure>
+          </div>
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+            <figure style="margin:0;padding:14px;background-color:#10263E;border:1px solid #334861;border-radius:12px;">
+              <a class="d-block" href="preview.png" aria-label="Open full image of Preview cleanup in Odoo"><img class="img-fluid w-100 d-block" style="width:100%;max-width:100%;height:auto;border-radius:6px;" src="preview.png" alt="Preview cleanup in Odoo"></a>
+              <figcaption style="padding:15px 6px 1px;">
+                <h3 style="margin:0 0 8px;color:#FFFFFF;font-size:21px;line-height:1.25;">Preview cleanup</h3>
+                <p style="margin:0;">Inspect the estimated impact of retention before removing archives.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="How it works" style="background-color:#F3F0E9;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">SIMPLICITY BY DESIGN</p>
+      <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">From schedule to verified copy.</h2>
+      <div style="margin-top:28px;border-top:1px solid #CBB18A;padding-top:20px;">
+        <div class="row " style="margin:0;">
+          <div class="col-12 col-md-6 col-lg-3" style="padding:0 10px 20px;">
+            <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+              <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">STEP 01</p>
+              <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Queue a run</h3>
+              <p style="margin:0;">Start a backup manually or let the scheduled action queue it.</p>
+            </div>
+          </div><div class="col-12 col-md-6 col-lg-3" style="padding:0 10px 20px;">
+            <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+              <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">STEP 02</p>
+              <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Build the ZIP</h3>
+              <p style="margin:0;">The dedicated worker combines the SQL dump and referenced files, then verifies the archive.</p>
+            </div>
+          </div><div class="col-12 col-md-6 col-lg-3" style="padding:0 10px 20px;">
+            <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+              <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">STEP 03</p>
+              <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Copy offsite</h3>
+              <p style="margin:0;">When SFTP is enabled, the worker uploads the ZIP and checks the remote contents.</p>
+            </div>
+          </div><div class="col-12 col-md-6 col-lg-3" style="padding:0 10px 20px;">
+            <div class="h-100" style="padding:22px;background-color:#FFFFFF;border:1px solid #DDD6CA;border-radius:12px;">
+              <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">STEP 04</p>
+              <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Review protection</h3>
+              <p style="margin:0;">Check backup age, investigate failures and preview retention decisions.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Business scenario" style="background-color:#FFFFFF;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="row align-items-center" style="margin:0;">
+        <div class="col-12 col-lg-5" style="padding:0 10px 20px;">
+          <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">ILLUSTRATIVE SCENARIO</p>
+          <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">The nightly transfer times out.</h2>
+          <p style="margin:0 0 14px;max-width:430px;">A team requires a verified offsite copy every 24 hours. Tonight the local ZIP passed, but the connection dropped during upload.</p>
+        </div><div class="col-12 col-lg-7" style="padding:0 10px 20px;">
+          <div style="padding:clamp(16px,3vw,28px);background-color:#F3F0E9;border:1px solid #DDD6CA;border-radius:12px;">
+            <div class="row " style="margin:0;">
+              <div class="col-6" style="padding:0 8px 16px;"><strong class="d-block" style="font-family:Georgia, 'Times New Roman', serif;font-size:clamp(23px,4vw,43px);font-weight:400;line-height:1.08;color:#172940;">24 hours</strong><span style="font-size:14px;">Maximum backup age</span></div>
+              <div class="col-6" style="padding:0 8px 16px;"><strong class="d-block" style="font-family:Georgia, 'Times New Roman', serif;font-size:clamp(23px,4vw,43px);font-weight:400;line-height:1.08;color:#974439;">26 hours</strong><span style="font-size:14px;">Last verified offsite snapshot</span></div>
+            </div>
+            <div style="padding:14px 8px 0;border-top:1px solid #DDD6CA;">
+              <p style="margin:0 0 14px;"><strong style="color:#974439;">Offsite protection is overdue.</strong></p>
+              <p style="margin:0;">The new local ZIP stays available for retry. After remote verification succeeds, Odoo calculates backup age from the snapshot time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Business benefits" style="background-color:#10263E;color:#D2DBE5;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="row align-items-center" style="margin:0;">
+        <div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+          <p style="margin:0 0 12px;color:#E4B875;font-size:12px;font-weight:700;letter-spacing:2px;">BUSINESS BENEFITS</p>
+          <h2 style="margin:0 0 22px;color:#FFFFFF;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">Know when to intervene.</h2>
+          <p style="margin:0 0 14px;max-width:450px;">Use the run history to decide what needs attention before the next backup window.</p>
+        </div><div class="col-12 col-lg-6" style="padding:0 10px 20px;">
+          <ul class="list-unstyled" style="margin:0;padding:0;">
+            <li style="padding:12px 0;border-top:1px solid #41546A;color:#FFFFFF;"><span aria-hidden="true" style="margin-right:12px;color:#E4B875;">01</span> Identify missing attachments during backup.</li>
+            <li style="padding:12px 0;border-top:1px solid #41546A;color:#FFFFFF;"><span aria-hidden="true" style="margin-right:12px;color:#E4B875;">02</span> Distinguish a storage problem from a failed transfer.</li>
+            <li style="padding:12px 0;border-top:1px solid #41546A;color:#FFFFFF;"><span aria-hidden="true" style="margin-right:12px;color:#E4B875;">03</span> Avoid another database dump when retrying a transfer.</li>
+            <li style="padding:12px 0;border-top:1px solid #41546A;color:#FFFFFF;"><span aria-hidden="true" style="margin-right:12px;color:#E4B875;">04</span> Estimate the effect of cleanup before deleting files.</li>
+            <li style="padding:12px 0;border-top:1px solid #41546A;color:#FFFFFF;"><span aria-hidden="true" style="margin-right:12px;color:#E4B875;">05</span> Give administrators a record of failures and recovery.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Installation and configuration" style="background-color:#FFFFFF;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="row " style="margin:0;">
+        <div class="col-12 col-lg-4" style="padding:0 10px 20px;">
+          <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">INSTALLATION &amp; CONFIGURATION</p>
+          <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">Prepare your first backup.</h2>
+          <p style="margin:0 0 14px;"><strong>Odoo 20 Community</strong><br>Self-hosted deployment with server access</p>
+          <p style="margin:0;"><a href="mailto:patelyash.gokul@gmail.com?subject=Offsite%20Database%20%26%20Filestore%20Backups%20-%20Setup" style="color:#79531E;font-weight:700;text-decoration:underline;">Contact setup support</a></p>
+        </div><div class="col-12 col-lg-8" style="padding:0 10px 20px;">
+          <ol style="margin:0;padding-left:23px;">
+            <li style="padding:0 0 14px 5px;"><strong style="color:#172940;">Install the prerequisites.</strong> Use a matching PostgreSQL pg_dump, Paramiko 5.1 or later and pywin32 on Windows. Install gt_offsite_backup from Apps.</li>
+            <li style="padding:0 0 14px 5px;"><strong style="color:#172940;">Configure the server.</strong> Follow the included README to set GT_DEPLOYMENT, GT_BACKUP_DATABASE and GT_BACKUP_ROOT for a private backup directory.</li>
+            <li style="padding:0 0 14px 5px;"><strong style="color:#172940;">Prepare the destination.</strong> For offsite copies, configure GT_SFTP_PROFILE with a private key and trusted host key on the server. Test the connection.</li>
+            <li style="padding:0 0 14px 5px;"><strong style="color:#172940;">Start the worker.</strong> Run the dedicated Odoo shell worker under supervision. Set the UTC schedule and enable Backup schedule and protection checks.</li>
+            <li style="padding:0 0 14px 5px;"><strong style="color:#172940;">Verify a manual run.</strong> As a Settings administrator, check the archive and remote results. Configure alert recipients and practice restoring in isolation.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Frequently asked questions" style="background-color:#F7F6F3;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="row " style="margin:0;">
+        <div class="col-12 col-lg-4" style="padding:0 10px 20px;">
+          <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">FREQUENTLY ASKED QUESTIONS</p>
+          <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">Good to know.</h2>
+        </div><div class="col-12 col-lg-8" style="padding:0 10px 20px;">
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Who can manage backups?</h3>
+            <p style="margin:0;">Settings administrators. Backups cover the entire database, including all companies.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Can I run this on Odoo Online?</h3>
+            <p style="margin:0;">This module requires a self-hosted Odoo 20 Community server with access to PostgreSQL tools, the local filesystem and a dedicated worker.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Do I need an SFTP server?</h3>
+            <p style="margin:0;">Local backups work on their own. Enable SFTP to keep and independently verify an offsite copy.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">What happens when several scheduled runs are missed?</h3>
+            <p style="margin:0;">The scheduler queues the latest missed slot instead of creating a run for every missed interval.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Which attachments are included?</h3>
+            <p style="margin:0;">The archive stores each distinct referenced file from the standard filestore once, up to 100,000 files. Inline data and URL references remain in the database.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">How do email alerts work?</h3>
+            <p style="margin:0;">Configure outgoing mail and select eligible administrators. Odoo queues failure and recovery notices. A queued message does not confirm delivery.</p>
+          </div>
+          <div style="padding:15px 0;border-top:1px solid #DDD6CA;">
+            <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Does verification replace a restore test?</h3>
+            <p style="margin:0;">No. Checksums confirm that the files match. Restore a backup regularly in an isolated environment and check that your documents open.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section aria-label="Golok Technology and support" style="background-color:#F3F0E9;color:#596477;padding:clamp(42px,6vw,92px) clamp(16px,4vw,56px);">
+    <div style="max-width:1170px;margin:0 auto;">
+      <div class="text-center" style="max-width:760px;margin:0 auto;">
+        <p style="margin:0 0 12px;color:#79531E;font-size:12px;font-weight:700;letter-spacing:2px;">GOLOK TECHNOLOGY</p>
+        <h2 style="margin:0 0 22px;color:#172940;font-family:Georgia, 'Times New Roman', serif;font-size:clamp(32px,4.4vw,54px);font-weight:400;line-height:1.08;">See a verified backup in action.</h2>
+        <p style="margin:0 0 14px;font-size:18px;">Request a walkthrough of scheduling, SFTP verification and recovery after a failed transfer.</p>
+        <div style="max-width:390px;margin:27px auto 0;padding-top:23px;border-top:1px solid #CBB18A;">
+          <h3 style="margin:0 0 8px;color:#172940;font-size:21px;line-height:1.25;">Golok Technology</h3>
+          <p style="margin:0 0 14px;">Thoughtful software for real business challenges.</p>
+          <p style="margin:0;"><a href="mailto:patelyash.gokul@gmail.com" style="color:#79531E;font-size:14px;font-weight:700;text-decoration:underline;">patelyash.gokul@gmail.com</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
 
-</div>
-<div style="flex:1 1 195px;min-width:0;">
-<div style="padding:8px 0;"><a href="mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Offsite%20Database%20%26%20Filestore%20Backups&amp;body=Hello%20Golok%20Technology%2C%0D%0A%0D%0AI%20would%20like%20to%20schedule%20a%20demonstration%20of%20the%20Offsite%20Database%20%26%20Filestore%20Backups%20application.%0D%0A%0D%0APlease%20share%20the%20setup%20requirements%20and%20available%20demonstration%20options.%0D%0A%0D%0AThank%20you." style="display:inline-block;padding:13px 23px;border-radius:7px;color:#0C192A;background-color:#F4C77F;font-weight:700;text-decoration:none;">Request a Demo &nbsp; &#8599;</a><p style="color:#C6D9E5;margin:15px 0 0;font-size:14px;">Self-hosted Odoo 20 Community<br>Local storage &amp; optional SFTP</p></div>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#EFF5F8;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">THE RECOVERY PROBLEM</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">Will the documents still open?</h2>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#485F72;">An invoice can survive a database restore while its PDF is missing. A successful upload can leave a damaged copy on the remote server. Check both before you need to recover.</p>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">01 &nbsp; / &nbsp; CONTENT</p>
-<h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Match the files</h3><p style="margin:0;color:#485F72;">Use the same PostgreSQL snapshot for the dump and attachment list. A missing or changed file stops verification.</p></div>
-</div>
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">02 &nbsp; / &nbsp; ARCHIVE</p>
-<h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Check the ZIP</h3><p style="margin:0;color:#485F72;">Verify the manifest, SQL dump, attachment checksums and ZIP integrity. Record SHA-256 for the published local archive.</p></div>
-</div>
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">03 &nbsp; / &nbsp; OFFSITE</p>
-<h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Read back the copy</h3><p style="margin:0;color:#485F72;">Read the uploaded file over SFTP and compare its size and SHA-256 with the local archive before reporting offsite success.</p></div>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#FFFFFF;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">BACKUP HISTORY</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">See which copy you can count on.</h2>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#485F72;">Both runs below passed local verification. Only one passed the remote check. Open a run to see the attachment counts, archive digest and each transfer attempt.</p>
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;aspect-ratio:4/1;"><img style="display:block;width:100%;height:auto;" src="history.png" alt="Backup History with one offsite success and one failed transfer"></div>
-<div style="margin-top:28px;"><div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 405px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="manual.png" alt="Database and files"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Database and files</h3><p style="margin:0;color:#485F72;">Compare the number of attachment references with the unique files collected. Shared files are stored once.</p>
-</div>
-<div style="flex:1 1 405px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="verification.png" alt="Independent remote verification"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Independent remote verification</h3><p style="margin:0;color:#485F72;">Check the remote byte count, SHA-256 and verification time. Restore testing is tracked separately.</p>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section style="background-color:#EFF5F8;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">SETUP &amp; SCHEDULING</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">Choose where the copy goes and when it runs.</h2>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 280px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="configuration.png" alt="Start with approved storage"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Start with approved storage</h3><p style="margin:0;color:#485F72;">Choose local storage or add an SFTP profile supplied by your server administrator. SSH keys stay outside Odoo.</p>
-</div>
-<div style="flex:1 1 280px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="connection.png" alt="Test the destination"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Test the destination</h3><p style="margin:0;color:#485F72;">Queue a connection test to check host trust, authentication and file operations. A successful probe is separate from a backup.</p>
-</div>
-<div style="flex:1 1 280px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="schedule.png" alt="Set a schedule in UTC"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Set a schedule in UTC</h3><p style="margin:0;color:#485F72;">Choose a daily or weekly time. After downtime, the dispatcher queues only the latest due occurrence. You can also request a manual run.</p>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#0C192A;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 340px;min-width:0;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#F4C77F;margin:0 0 14px;">PROTECTION HEALTH</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#FFF6E5;margin:0 0 18px;">How old is your last offsite copy?</h2>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#D2DFEB;">For an SFTP policy, the clock starts at the snapshot behind the last qualifying remote backup. A newer local ZIP cannot reset it.</p>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#D2DFEB;">Check the worker heartbeat, free space and pending retries. Send failure, overdue and recovery notices to approved Settings administrators.</p>
-
-</div>
-<div style="flex:1 1 530px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="health.png" alt="Protection view showing the qualifying snapshot, available copies and retry warning"></div>
-
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#FFFFFF;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">WHEN A JOB FAILS</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">Find the cause. Keep the local copy.</h2>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 395px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="failed.png" alt="See why a backup stopped"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">See why a backup stopped</h3><p style="margin:0;color:#485F72;">This run stopped because the disk had too little free space. Review the failed stage and fix the cause before running again.</p>
-</div>
-<div style="flex:1 1 395px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="retried.png" alt="Retry without another dump"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Retry without another dump</h3><p style="margin:0;color:#485F72;">For eligible network failures, bounded retries reuse the verified ZIP and preserve earlier attempts. Host key and authentication failures need operator review.</p>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#EFF5F8;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">RETENTION</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">Preview what would be removed.</h2>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#485F72;">Keep separate age limits and minimum verified copies for each destination. The worker checks the candidate and its replacements again before deleting a managed file.</p>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 395px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="retention.png" alt="Set the minimum for each destination"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Set the minimum for each destination</h3><p style="margin:0;color:#485F72;">Retention starts disabled. Choose how long to keep local and remote copies and how many verified copies must remain.</p>
-</div>
-<div style="flex:1 1 395px;min-width:0;">
-<div style="margin:6px 0 0;background-color:white;border:1px solid #CDD9E2;border-radius:10px;overflow:hidden;"><img style="display:block;width:100%;height:auto;" src="preview.png" alt="Review protected archives"></div>
-<h3 style="margin:18px 0 6px;font-size:20px;line-height:1.3;color:#122941;">Review protected archives</h3><p style="margin:0;color:#485F72;">The estimate leaves files untouched. Pending transfers and uncertain publications stay protected. A missing or damaged replacement blocks removal.</p>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#FFFFFF;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">BEFORE YOU INSTALL</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">Plan the server setup.</h2>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Odoo server</h3><p style="margin:0;color:#485F72;">Self-hosted Odoo 20 Community with base and mail, direct PostgreSQL access and standard attachment storage. Tested on Windows x64 with NTFS. Odoo Online is unsupported.</p></div>
-</div>
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Tools and storage</h3><p style="margin:0;color:#485F72;">Install Paramiko 5.1 or later, pywin32 on Windows and pg_dump matching the server major version. Use psql for recovery. Allow space for staging and the final ZIP.</p></div>
-</div>
-<div style="flex:1 1 255px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Background operations</h3><p style="margin:0;color:#485F72;">Authorize the database, deployment and private storage root. Configure a supervised shell worker, enable the scheduled action for monitoring and scheduling, and configure outgoing mail.</p></div>
-</div>
-</div>
-<div style="background-color:#FFF6E6;border-left:4px solid #CC8E36;padding:20px 24px;margin:28px 0 0;color:#674516;"><strong>Before enabling SFTP</strong><br>Provision a dedicated account, an Ed25519 key and a trusted host key. Budget for one upload and two full readbacks, plus retries and retention checks. Select a physically separate server if you need offsite protection.</div>
-</div>
-</section>
-<section style="background-color:#EFF5F8;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#00695F;margin:0 0 14px;">FREQUENTLY ASKED QUESTIONS</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#122941;margin:0 0 18px;">What should your team know?</h2>
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Can I back up just one company?</h3><p style="margin:0;color:#485F72;">Each archive covers the current database and all its companies. Restrict administration and archive access accordingly.</p></div>
-</div>
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">What happens to attachments?</h3><p style="margin:0;color:#485F72;">Standard files are checked against snapshot references. Inline data and URL metadata stay in SQL. The filesystem remains live during backup. External attachment backends are unsupported.</p></div>
-</div>
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Are archives encrypted or immutable?</h3><p style="margin:0;color:#485F72;">SFTP protects data in transit. Configure encryption at rest and access controls on your storage. External changes remain possible.</p></div>
-</div>
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Does verification prove a restore will work?</h3><p style="margin:0;color:#485F72;">A checksum confirms content integrity. Test recovery separately with matching addons and an isolated database. Recovery time depends on the data and infrastructure.</p></div>
-</div>
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">How do I keep a restore isolated?</h3><p style="margin:0;color:#485F72;">Stop workers and cron, block outbound services and remove production credentials. Use Odoo neutralization. Fence same-host restores externally before reauthorizing operations.</p></div>
-</div>
-<div style="flex:1 1 305px;min-width:0;">
-<div style="background-color:#FFFFFF;border:1px solid #D7E2E9;border-radius:14px;padding:24px;height:100%;box-sizing:border-box;"><h3 style="color:#122941;font-size:20px;line-height:1.3;font-weight:700;margin:0 0 10px;">Does an alert mean email arrived?</h3><p style="margin:0;color:#485F72;">The app records mail queue status and suppresses repeated alerts for the same incident. Delivery depends on your mail setup. Monitor the worker and mail service separately.</p></div>
-</div>
-</div>
-
-</div>
-</section>
-<section style="background-color:#0C192A;padding:clamp(36px,5vw,74px) clamp(16px,4vw,48px);">
-<div style="max-width:1130px;margin:0 auto;">
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:22px;">
-<div style="flex:1 1 490px;min-width:0;">
-<p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#F4C77F;margin:0 0 14px;">GOLOK TECHNOLOGY</p>
-<h2 style="font-family:Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);line-height:1.13;color:#FFF6E5;margin:0 0 18px;">See a backup verified end to end.</h2>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#D2DFEB;">Request a walkthrough of the local archive, remote checksum and retention preview.</p>
-<a href="mailto:patelyash.gokul@gmail.com?subject=Schedule%20Demo%20-%20Offsite%20Database%20%26%20Filestore%20Backups&amp;body=Hello%20Golok%20Technology%2C%0D%0A%0D%0AI%20would%20like%20to%20schedule%20a%20demonstration%20of%20the%20Offsite%20Database%20%26%20Filestore%20Backups%20application.%0D%0A%0D%0APlease%20share%20the%20setup%20requirements%20and%20available%20demonstration%20options.%0D%0A%0D%0AThank%20you." style="display:inline-block;padding:13px 23px;border-radius:7px;color:#0C192A;background-color:#F4C77F;font-weight:700;text-decoration:none;">Request a Demo &nbsp; &#8599;</a>
-</div>
-<div style="flex:1 1 315px;min-width:0;">
-<div style="border-top:1px solid #526579;padding:22px 0;"><p style="font-size:12px;line-height:1.5;letter-spacing:2px;font-weight:bold;color:#F4C77F;margin:0 0 14px;">SUPPORT</p>
-<p style="margin:0 0 18px;font-size:17px;line-height:1.6;max-width:760px;color:#D2DFEB;">Share your version, run ID and sanitized error code. Keep keys, logs and database archives private.</p>
-<a style="color:#F4C77F;text-decoration:underline;" href="mailto:patelyash.gokul@gmail.com">patelyash.gokul@gmail.com</a></div>
-</div>
-</div>
-
-</div>
-</section>
-</div>

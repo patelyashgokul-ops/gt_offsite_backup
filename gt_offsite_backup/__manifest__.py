@@ -5,6 +5,7 @@
     "author": "Golok Technology",
     "version": "20.0.5.0.0",
     "support": "patelyash.gokul@gmail.com",
+    "live_test_url": "https://mail.google.com/mail/?view=cm&fs=1&to=patelyash.gokul%40gmail.com&su=Schedule%20Demo%20-%20Offsite%20Database%20%26%20Filestore%20Backups",
     "images": ["static/description/banner.jpg"],
     "category": "Administration",
     "license": "OPL-1",
